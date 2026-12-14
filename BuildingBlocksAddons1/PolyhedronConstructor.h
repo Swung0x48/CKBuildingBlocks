@@ -5,7 +5,7 @@
 #ifndef POLYHEDRONCONSTRUCTOR
 #define POLYHEDRONCONSTRUCTOR
 
-#include <unordered_map>
+#include "XNHashTable.h"
 
 // Groups the faces of a mesh into polyhedrons of (nearly) coplanar faces by
 // growing regions across shared edges. This is the edge method used by the
@@ -86,7 +86,7 @@ protected:
 
     // The DLL indexes a dense vertexCount * (vertexCount - 1) edge array by
     // a * vertexCount + b; only the edges actually used are stored here.
-    std::unordered_map<CKDWORD, Edge> m_Edges;
+    XNHashTable<Edge, CKDWORD> m_Edges;
 
     PolyhedronArray m_Polyhedrons;         // All the polyhedrons
     PolyhedronArray m_ReleasedPolyhedrons; // Merged polyhedrons, owned until destruction

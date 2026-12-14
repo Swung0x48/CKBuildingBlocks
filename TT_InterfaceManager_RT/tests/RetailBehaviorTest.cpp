@@ -1,16 +1,16 @@
+#include "XText.h"
+#include "XPathText.h"
 #include "CKAll.h"
 #include "VxWindowFunctions.h"
 #include "../NemoArray.h"
 #include "../RegistryUtils.h"
 #include "../InterfaceManager.h"
-
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <random>
 #include <stdexcept>
-#include <string>
 #include <system_error>
 
 CKERROR CreateReadRegistryProto(CKBehaviorPrototype **pproto);
@@ -31,8 +31,8 @@ static void GameInfoUsesTheApplicationRegistryPath() {
     CGameInfo application("Software\\Sample\\Settings");
     Check(strcmp(application.regSubkey, "Software\\Sample\\Settings") == 0,
           "application registry path");
-    const std::string oversized(600, 'x');
-    CGameInfo bounded(oversized.c_str());
+    const XText oversized(600, 'x');
+    CGameInfo bounded(oversized.CStr());
     Check(strlen(bounded.regSubkey) == sizeof(bounded.regSubkey) - 1,
           "registry path is terminated within its storage");
 }
@@ -44,37 +44,37 @@ public:
         const auto temp = std::filesystem::temp_directory_path();
         std::random_device random;
         for (unsigned attempt = 0; attempt < 100; ++attempt) {
-            const auto directory = temp / ("tt_im_registry_" + std::to_string(random()) + "_" + std::to_string(attempt));
+            const auto directory = temp / ("tt_im_registry_" + XNumberText(random()) + "_" + XNumberText(attempt)).CStr();
             std::error_code error;
             // Reserve the directory atomically when test processes run in parallel.
             if (std::filesystem::create_directory(directory, error)) {
-                m_Home = directory.string();
+                m_Home = XPathText(directory);
                 break;
             }
             Check(!error || error == std::errc::file_exists, "create scratch registry dir");
         }
-        Check(!m_Home.empty(), "reserve scratch registry dir");
+        Check(!m_Home.IsEmpty(), "reserve scratch registry dir");
         m_HadHome = VxGetEnvironmentVariable("NEMO_USER_CONFIG_HOME", m_PreviousHome) != FALSE;
-        if (!VxSetEnvironmentVariable("NEMO_USER_CONFIG_HOME", m_Home.c_str())) {
+        if (!VxSetEnvironmentVariable("NEMO_USER_CONFIG_HOME", m_Home.CStr())) {
             std::error_code error;
-            std::filesystem::remove(m_Home, error);
+            std::filesystem::remove(m_Home.CStr(), error);
             Check(false, "set config home");
         }
     }
     ~ScratchRegistry() {
         VxSetEnvironmentVariable("NEMO_USER_CONFIG_HOME", m_HadHome ? m_PreviousHome.CStr() : nullptr);
         std::error_code error;
-        const auto directory = std::filesystem::path(m_Home) / "NeMo2";
+        const auto directory = std::filesystem::path(m_Home.CStr()) / "NeMo2";
         std::filesystem::remove(directory / "registry.ini", error);
         std::filesystem::remove(directory, error);
-        std::filesystem::remove(m_Home, error);
+        std::filesystem::remove(m_Home.CStr(), error);
     }
 
     ScratchRegistry(const ScratchRegistry &) = delete;
     ScratchRegistry &operator=(const ScratchRegistry &) = delete;
 
 private:
-    std::string m_Home;
+    XText m_Home;
     XString m_PreviousHome;
     bool m_HadHome = false;
 };
@@ -315,15 +315,15 @@ static void ContextRegistryFilesStayIndependent() {
     char base[2048] = {};
     Check(VxConfig::GetRegistryFilePath(base, sizeof(base)), "resolve isolated config path");
     struct Files {
-        std::string First, Second;
-        ~Files() { std::remove(First.c_str()); std::remove(Second.c_str()); }
-    } files{std::string(base) + ".first", std::string(base) + ".second"};
+        XText First, Second;
+        ~Files() { std::remove(First.CStr()); std::remove(Second.CStr()); }
+    } files{XText(base) + ".first", XText(base) + ".second"};
     ReadRegistryFixture first;
     ReadRegistryFixture second(CreateReadRegistryProto, 4, false);
     auto *firstManager = new InterfaceManager(first.context);
     auto *secondManager = new InterfaceManager(second.context);
-    firstManager->SetRegistryFile(files.First.c_str());
-    secondManager->SetRegistryFile(files.Second.c_str());
+    firstManager->SetRegistryFile(files.First.CStr());
+    secondManager->SetRegistryFile(files.Second.CStr());
     int expected = 11;
     for (auto *fixture : {&first, &second}) {
         VxConfig config(VXCONFIG_ROOT_LOCAL_MACHINE, "", TTRegistryFile(fixture->context));
