@@ -65,7 +65,15 @@ int LoadString(const CKBehaviorContext &behcontext)
 
     CKSTRING string = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
     XString filename(string);
+#ifdef __ANDROID__
+    if (behcontext.Context->GetPathManager()->ResolveFileName(filename, DATA_PATH_IDX, -1) != CK_OK)
+    {
+        beh->ActivateOutput(1);
+        return CKBR_OK;
+    }
+#else
     behcontext.Context->GetPathManager()->ResolveFileName(filename, DATA_PATH_IDX, -1);
+#endif
 
     FILE *file = fopen(filename.Str(), "r");
     if (file)

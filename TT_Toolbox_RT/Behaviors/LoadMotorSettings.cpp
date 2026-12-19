@@ -63,7 +63,13 @@ int LoadMotorSettings(const CKBehaviorContext &behcontext)
     char fileName[240];
     beh->GetInputParameterValue(0, fileName);
 
+#ifdef __ANDROID__
+    XString path(fileName);
+    FILE *file = ctx->GetPathManager()->ResolveFileName(path, DATA_PATH_IDX) == CK_OK
+        ? fopen(path.CStr(), "rt") : nullptr;
+#else
     FILE *file = fopen(fileName, "rt");
+#endif
     if (file)
     {
         float motorVolume = 0.0f;

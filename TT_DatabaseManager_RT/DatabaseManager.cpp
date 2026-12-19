@@ -7,6 +7,9 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <stdio.h>
+#ifdef __ANDROID__
+#include <unistd.h>
+#endif
 
 #include "CKAll.h"
 
@@ -168,7 +171,21 @@ int DatabaseManager::Load(CKContext *context, bool autoRegister, CKSTRING arrayN
         return 31;
     }
 
+#ifdef __ANDROID__
+    XString path;
+    auto *paths = context->GetPathManager();
+    if (!paths->ResolveSavePath(m_Filename, path)) {
+        context->OutputToConsoleExBeep("TT_LoadDatabase: cannot resolve save path '%s'", m_Filename);
+        return 31;
+    }
+    FILE *fp = fopen(path.CStr(), "rb");
+    if (!fp && errno == ENOENT) {
+        path = m_Filename;
+        if (paths->ResolveFileName(path, DATA_PATH_IDX) == CK_OK) fp = fopen(path.CStr(), "rb");
+    }
+#else
     FILE *fp = fopen(m_Filename, "rb");
+#endif
     if (!fp)
     {
         context->OutputToConsoleExBeep("TT_LoadDatabase: Error when opening file '%s' (errno=%d)", m_Filename, errno);
@@ -587,6 +604,26 @@ int DatabaseManager::Save(CKContext *context)
             fileData[i] = rotr8(-fileData[i] ^ 0xAF, 3);
     }
 
+#ifdef __ANDROID__
+    XString path;
+    if (!context->GetPathManager()->ResolveSavePath(m_Filename, path)) {
+        context->OutputToConsoleExBeep("TT_SaveDatabase: cannot resolve save path '%s'", m_Filename);
+        delete[] fileData;
+        return 41;
+    }
+    XString pending(path);
+    pending << ".pending";
+    FILE *fp = fopen(pending.CStr(), "wb");
+    bool ok = fp && fwrite(fileData, 1, fileSize, fp) == static_cast<size_t>(fileSize)
+              && fflush(fp) == 0 && fsync(fileno(fp)) == 0;
+    if (fp && fclose(fp) != 0) ok = false;
+    delete[] fileData;
+    if (!ok || rename(pending.CStr(), path.CStr()) != 0) {
+        unlink(pending.CStr());
+        return 41;
+    }
+    return 1;
+#else
     DatabaseFileStat buf;
     int statRes = GetDatabaseFileStat(m_Filename, &buf);
     if (statRes == 0)
@@ -609,6 +646,7 @@ int DatabaseManager::Save(CKContext *context)
 
     delete[] fileData;
     return 1;
+#endif
 }
 
 bool DatabaseManager::SetProperty(CKSTRING filename, CKBOOL crypted)

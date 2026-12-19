@@ -52,7 +52,11 @@ int SetCurrentDirectory(const CKBehaviorContext &behcontext)
     CKBehavior *beh = behcontext.Behavior;
 
     CKSTRING dir = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
+#ifdef __ANDROID__
+    if (behcontext.Context->GetPathManager()->ChangeProjectDirectory(dir))
+#else
     if (VxSetCurrentDirectory(dir))
+#endif
     {
         beh->ActivateOutput(0, TRUE);
     }

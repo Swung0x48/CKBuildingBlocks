@@ -144,6 +144,19 @@ public:
     const char *GetRegistryFile() const { return m_RegistryFile.Length() ? m_RegistryFile.CStr() : NULL; }
     void SetRegistryFile(const char *filename) { m_RegistryFile = filename ? filename : ""; }
 
+#ifdef __ANDROID__
+    // Optional host inspection of scalar settings actually queried by scripts.
+    // Array-mode reads are save data and are not exposed as user preferences.
+    using RegistryObserver = void (*)(void *, const char *, const char *, CKGUID, bool);
+    void SetRegistryObserver(RegistryObserver observer, void *user) {
+        m_RegistryObserver = observer;
+        m_RegistryUser = user;
+    }
+    void NotifyRegistryRead(const char *section, const char *key, CKGUID type, bool found) {
+        if (m_RegistryObserver) m_RegistryObserver(m_RegistryUser, section, key, type, found);
+    }
+#endif
+
     void SetDefaultRegistryPath(const char *path)
     {
         m_DefaultRegistryPath = path ? path : "";
@@ -265,6 +278,10 @@ protected:
     int m_CommandTail;
     XString m_DefaultRegistryPath;
     XString m_RegistryFile;
+#ifdef __ANDROID__
+    RegistryObserver m_RegistryObserver = nullptr;
+    void *m_RegistryUser = nullptr;
+#endif
 };
 
 #endif // TT_INTERFACEMANAGER_H

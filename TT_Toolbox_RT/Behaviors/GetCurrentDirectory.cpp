@@ -49,7 +49,11 @@ CKERROR CreateGetCurrentDirectoryProto(CKBehaviorPrototype **pproto)
 int GetCurrentDirectory(const CKBehaviorContext &behcontext)
 {
     CKBehavior *beh = behcontext.Behavior;
+#ifdef __ANDROID__
+    XString path = behcontext.Context->GetPathManager()->GetProjectDirectory();
+#else
     XString path = VxGetCurrentDirectory();
+#endif
     beh->SetOutputParameterValue(0, path.CStr(), path.Length() + 1);
     if (path.Length() > 0)
     {

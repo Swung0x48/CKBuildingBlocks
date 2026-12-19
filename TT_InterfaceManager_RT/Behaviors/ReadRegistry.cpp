@@ -114,6 +114,11 @@ int ReadRegistry(const CKBehaviorContext &behcontext)
             return CKBR_OK;
         }
 
+#ifdef __ANDROID__
+        if (auto *manager = InterfaceManager::GetManager(context))
+            manager->NotifyRegistryRead(regSection, regEntry, guid, value != NULL);
+#endif
+
         // A failed read has already activated FAILED; retail still sets the output from a
         // NULL buffer and activates OK. Size 0 keeps that a no-op instead of resizing the
         // string output to an uninitialised 256-byte buffer.
