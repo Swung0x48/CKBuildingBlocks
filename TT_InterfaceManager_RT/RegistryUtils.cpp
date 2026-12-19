@@ -102,7 +102,7 @@ CKBOOL TTQueryRegistryString(VxConfigRoot root, const char *subKey, const char *
     // One spare byte tells a value that fits from one that would be truncated.
     XArray<char> value;
     value.Resize((int)bufferSize + 1);
-    if (!TTReadRegistryString(root, subKey, valueName, value.Begin(), bufferSize + 1))
+    if (!TTReadRegistryString(root, subKey, valueName, value.Begin(), bufferSize + 1, registryFile))
         return FALSE;
     const size_t length = strlen(value.Begin());
     if (length >= bufferSize)

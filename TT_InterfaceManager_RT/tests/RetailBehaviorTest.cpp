@@ -65,6 +65,7 @@ public:
         VxSetEnvironmentVariable("NEMO_USER_CONFIG_HOME", m_HadHome ? m_PreviousHome.CStr() : nullptr);
         std::error_code error;
         const auto directory = std::filesystem::path(m_Home.CStr()) / "NeMo2";
+        std::filesystem::remove(directory / "project.ini", error);
         std::filesystem::remove(directory / "registry.ini", error);
         std::filesystem::remove(directory, error);
         std::filesystem::remove(m_Home.CStr(), error);
@@ -105,6 +106,16 @@ static void QueryHelpersMirrorRegQueryValueEx() {
     char small[3];
     Check(!TTQueryRegistryString(VXCONFIG_ROOT_LOCAL_MACHINE, "Software\\TT\\Query", "Str", small, sizeof(small)),
           "string that does not fit fails instead of truncating");
+
+    XString home;
+    Check(VxGetEnvironmentVariable("NEMO_USER_CONFIG_HOME", home), "scratch registry root");
+    home << "/NeMo2/project.ini";
+    const char *section = "Software\\TT\\Query";
+    TTWriteRegistryString(VXCONFIG_ROOT_LOCAL_MACHINE, section, "Str", "xyz", home.CStr());
+    Check(TTQueryRegistryString(VXCONFIG_ROOT_LOCAL_MACHINE, section, "Str", exact, sizeof(exact), home.CStr()) &&
+              std::strcmp(exact, "xyz") == 0, "explicit project file wins over the application profile");
+    Check(TTQueryRegistryString(VXCONFIG_ROOT_LOCAL_MACHINE, section, "Str", exact, sizeof(exact)) &&
+              std::strcmp(exact, "abc") == 0, "project writes leave the application profile alone");
 }
 
 class ReadRegistryFixture {
