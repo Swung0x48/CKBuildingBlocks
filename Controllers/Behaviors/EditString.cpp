@@ -778,6 +778,7 @@ CKERROR EditStringCB(const CKBehaviorContext &behcontext)
         int size = 32;
         beh->GetLocalParameterValue(LOCAL_MAXSIZE, &size);
         char *str = new char[size + 2];
+        memset(str, 0, size + 2);
         str[0] = '\b';
         str[1] = '\0';
 
