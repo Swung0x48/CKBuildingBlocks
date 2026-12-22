@@ -1451,10 +1451,8 @@ static CKDWORD BuildTextCacheKey(CKTextureFont *font, TextData *td, CKRenderCont
 
 	if ((td->m_TextFlags & TEXT_SCREEN) && dev)
 	{
-		int width = dev->GetWidth();
-		int height = dev->GetHeight();
-		hash = HashAdd(hash, &width, sizeof(width));
-		hash = HashAdd(hash, &height, sizeof(height));
+        const Vx2DVector size = dev->Get2dRect().GetSize();
+        hash = HashAdd(hash, &size, sizeof(size));
 	}
 
 	return hash;
@@ -1563,7 +1561,7 @@ static CKBOOL BuildTextBatch2D(CKRenderContext *dev, CKBeObject *obj, TextData *
 	// We choose the relative coordinates (screen or textures)
 	if (options & TEXT_SCREEN)
 	{
-		font->m_ScreenExtents.Set((float)dev->GetWidth(), (float)dev->GetHeight());
+        font->m_ScreenExtents = dev->Get2dRect().GetSize();
 	}
 	else
 	{

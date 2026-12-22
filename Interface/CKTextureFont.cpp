@@ -1289,7 +1289,10 @@ void CKTextureFont::DrawCKText(CKRenderContext *dev, CKBeObject *obj, CKSTRING s
     // We choose the relative coordinates (screen(same size,peu importe la resolution) or textures(looks better, original fontsize)....)
     if (optScreen)
     {
-        m_ScreenExtents.Set(dev->GetWidth() * inv32f, dev->GetHeight() * inv32f);
+        if (opt3d)
+            m_ScreenExtents.Set(dev->GetWidth() * inv32f, dev->GetHeight() * inv32f);
+        else
+            m_ScreenExtents = dev->Get2dRect().GetSize();
     }
     else
     {

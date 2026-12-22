@@ -65,8 +65,9 @@ int ConvertPixelHomogen(const CKBehaviorContext &behcontext)
     CKBOOL pixelToHomogen = FALSE;
     beh->GetLocalParameterValue(0, &pixelToHomogen);
 
-    Vx2DVector rc(dev->GetWidth(), dev->GetHeight());
-    Vx2DVector p = pixelToHomogen ? pos / rc : pos * rc;
+    const VxRect rect = dev->Get2dRect();
+    Vx2DVector p = pixelToHomogen ? (pos - rect.GetTopLeft()) / rect.GetSize()
+                                 : pos * rect.GetSize() + rect.GetTopLeft();
 
     beh->SetOutputParameterValue(0, &p.x);
     beh->SetOutputParameterValue(1, &p.y);
