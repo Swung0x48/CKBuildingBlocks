@@ -609,7 +609,7 @@ int ExecuteExtraOnActivated(const CKBehaviorContext &behcontext)
     beh->GetLocalParameterValue(TIME_COUNTER, &timeCount);
     timeCount -= behcontext.DeltaTime;
 
-    if (timeCount <= 0.0f)
+    if (!(timeCount > 0.0f)) // the original goes on only if greater: a NaN ends it
     {
         ExtraState status = EXTRA_HIT;
         beh->SetLocalParameterValue(STATUS, &status);
@@ -697,7 +697,7 @@ int ExecuteExtraOnHit(const CKBehaviorContext &behcontext)
 
         float collDistance = 2.0f;
         beh->GetInputParameterValue(EXTRA_POINTS_COLLDISTANCE, &collDistance);
-        if (SquareMagnitude(ballPos - pos) <= collDistance)
+        if (!(SquareMagnitude(ballPos - pos) > collDistance)) // the original skips only if greater: a NaN is within
         {
             ++activatedBallCount;
             node->flag = false;
