@@ -159,7 +159,8 @@ static bool X87WithinSquare(IVP_X87_Arithmetic &x, const VxVector &a, const VxVe
     const F dy = x.subtract(x.load(b.y), x.load(a.y));
     const F dz = x.subtract(x.load(b.z), x.load(a.z));
     const F d2 = x.add(x.add(x.multiply(dz, dz), x.multiply(dy, dy)), x.multiply(dx, dx));
-    return x.compare(d2, x.load(limit)) != IVP_X87_Arithmetic::GREATER;   // test ah,0x41: a NaN is within
+    const IVP_X87_Arithmetic::Relation r = x.compare(d2, x.load(limit));
+    return r != IVP_X87_Arithmetic::GREATER;   // test ah,0x41: a NaN counts as within
 }
 
 // The idle rotation axis of small ball i (0x100026C6) as the 2002 VxMath.dll's VxVector::Normalize leaves it: on an SSE
@@ -598,7 +599,8 @@ int ExecuteExtraOnIdle(const CKBehaviorContext &behcontext)
                 newPos.Set(row(0), row(1), row(2));
                 const F nx = x.load(newPos.x), ny = x.load(newPos.y), nz = x.load(newPos.z);
                 const F m = x.square_root(x.add(x.add(x.multiply(nz, nz), x.multiply(ny, ny)), x.multiply(nx, nx)));
-                if (x.compare(m, x.load(2.0f)) != IVP_X87_Arithmetic::EQUAL)
+                const IVP_X87_Arithmetic::Relation r2 = x.compare(m, x.load(2.0f));
+                if (r2 == IVP_X87_Arithmetic::LESS || r2 == IVP_X87_Arithmetic::GREATER)   // test ah,0x40: a NaN is left alone
                 {
                     const F r = x.divide(x.load(1.0f), m);
                     const F hx = f(x.multiply(r, nx)), hy = f(x.multiply(ny, r)), hz = x.multiply(r, nz);
