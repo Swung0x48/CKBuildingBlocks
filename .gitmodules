@@ -1,7 +1,6 @@
 [submodule "3DTrans/qhull"]
 	path = 3DTrans/qhull
 	url = https://github.com/qhull/qhull
-[submodule "physics-rt"]
-	path = physics_RT
-	url = https://github.com/doyaGu/physics_RT.git
-	branch = main
+[submodule "physics_RT/ivp"]
+	path = physics_RT/ivp
+	url = https://github.com/Swung0x48/source-physics.git
