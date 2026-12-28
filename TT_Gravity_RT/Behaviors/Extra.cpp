@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "VxScalar.h"
 
 #define TERRATOOLS_GUID CKGUID(0x56495254, 0x4f4f4c53)
 
@@ -143,6 +144,108 @@ struct SmallBall
 
 const char *indices[] = {"1", "2", "3", "4", "5", "6", "7", "8", "9"};
 static const int kMaxSmallBallCount = sizeof(indices) / sizeof(indices[0]);
+
+// The arithmetic of the original DLL, operation by operation. The paths of the
+// small balls decide when each one is collected.
+static VxScalar Difference(VxScalarContext &arithmetic, float first, float second)
+{
+    return VxScalarSubtract(arithmetic, VxScalarLoad(arithmetic, first), VxScalarLoad(arithmetic, second));
+}
+
+static VxScalar Product(VxScalarContext &arithmetic, float first, float second)
+{
+    return VxScalarMultiply(arithmetic, VxScalarLoad(arithmetic, first), VxScalarLoad(arithmetic, second));
+}
+
+// 0x10002360: compares (dz^2 + dy^2) + dx^2 without storing it. A NaN counts as within.
+static bool IsWithinSquare(VxScalarContext &arithmetic, const VxVector &first, const VxVector &second, float limit)
+{
+    const VxScalar x = Difference(arithmetic, second.x, first.x);
+    const VxScalar y = Difference(arithmetic, second.y, first.y);
+    const VxScalar z = Difference(arithmetic, second.z, first.z);
+    const VxScalar square = VxScalarAdd(arithmetic,
+                                        VxScalarAdd(arithmetic, VxScalarMultiply(arithmetic, z, z),
+                                                    VxScalarMultiply(arithmetic, y, y)),
+                                        VxScalarMultiply(arithmetic, x, x));
+    return VxScalarCompare(arithmetic, square, VxScalarLoad(arithmetic, limit)) != VXSCALAR_GREATER;
+}
+
+// 0x100026C6: the rotation of small ball i while idle.
+static void GetIdleRotation(VxMatrix &rotation, int i, float angle)
+{
+    static const float axes[6][3] = {{0.0f, 1.0f, 0.0f},   {0.0f, 0.0f, 1.0f},     {1.0f, 0.0f, 0.0f},
+                                     {0.5f, 0.5f, 0.707f}, {0.707f, -0.707f, 0.0f}, {-0.5f, -0.5f, 0.707f}};
+    if (i >= 6)
+        i = 0;
+    const VxVector axis(axes[i][0], axes[i][1], axes[i][2]);
+    // Intel RSQRTSS estimates for the unit and diagonal axes in the original game.
+    const float inverseLength = i < 3 ? 0.999755859375f : 1.000244140625f;
+    Vx3DMatrixFromRotationWithAxisEstimate(rotation, axis, angle, inverseLength);
+}
+
+// 0x10002768: rotates the position and puts it back at distance 2 from the center.
+static VxVector RotateIdlePosition(VxScalarContext &arithmetic, const VxVector &position, const VxMatrix &rotation)
+{
+    VxVector result;
+    for (int i = 0; i < 3; ++i) // each operation of Vx3DRotateVector is stored
+    {
+        const float x = VxScalarStore(arithmetic, Product(arithmetic, position.x, rotation[0][i]));
+        const float y = VxScalarStore(arithmetic, Product(arithmetic, position.y, rotation[1][i]));
+        const float z = VxScalarStore(arithmetic, Product(arithmetic, position.z, rotation[2][i]));
+        const float sum = VxScalarStore(
+            arithmetic, VxScalarAdd(arithmetic, VxScalarLoad(arithmetic, x), VxScalarLoad(arithmetic, y)));
+        result[i] = VxScalarStore(
+            arithmetic, VxScalarAdd(arithmetic, VxScalarLoad(arithmetic, sum), VxScalarLoad(arithmetic, z)));
+    }
+
+    const VxScalar square = VxScalarAdd(arithmetic,
+                                        VxScalarAdd(arithmetic, Product(arithmetic, result.z, result.z),
+                                                    Product(arithmetic, result.y, result.y)),
+                                        Product(arithmetic, result.x, result.x));
+    const VxScalar length = VxScalarSquareRoot(arithmetic, square);
+    const VxScalarRelation relation = VxScalarCompare(arithmetic, length, VxScalarLoad(arithmetic, 2.0f));
+    if (relation == VXSCALAR_EQUAL || relation == VXSCALAR_UNORDERED)
+        return result;
+
+    // The halves of x and y are stored before they are doubled, the half of z is not.
+    const VxScalar inverse = VxScalarDivide(arithmetic, VxScalarLoad(arithmetic, 1.0f), length);
+    const float x =
+        VxScalarStore(arithmetic, VxScalarMultiply(arithmetic, inverse, VxScalarLoad(arithmetic, result.x)));
+    const float y =
+        VxScalarStore(arithmetic, VxScalarMultiply(arithmetic, VxScalarLoad(arithmetic, result.y), inverse));
+    const VxScalar z = VxScalarMultiply(arithmetic, inverse, VxScalarLoad(arithmetic, result.z));
+    result.x =
+        VxScalarStore(arithmetic, VxScalarAdd(arithmetic, VxScalarLoad(arithmetic, x), VxScalarLoad(arithmetic, x)));
+    result.y =
+        VxScalarStore(arithmetic, VxScalarAdd(arithmetic, VxScalarLoad(arithmetic, y), VxScalarLoad(arithmetic, y)));
+    result.z = VxScalarStore(arithmetic, VxScalarAdd(arithmetic, z, z));
+    return result;
+}
+
+// 0x100029A5: ((position - oldPosition) * damping + away * force) + position.
+static float FlyAway(VxScalarContext &arithmetic, float position, float oldPosition, const VxScalar &away,
+                     float damping, float force)
+{
+    const VxScalar momentum = VxScalarMultiply(arithmetic, Difference(arithmetic, position, oldPosition),
+                                               VxScalarLoad(arithmetic, damping));
+    const VxScalar push = VxScalarMultiply(arithmetic, away, VxScalarLoad(arithmetic, force));
+    return VxScalarStore(arithmetic, VxScalarAdd(arithmetic, VxScalarAdd(arithmetic, momentum, push),
+                                                 VxScalarLoad(arithmetic, position)));
+}
+
+// 0x10002D35: (((target - position) * force) * time + (position - oldPosition) * damping) + position.
+static float FollowBall(VxScalarContext &arithmetic, float target, float position, float oldPosition, float force,
+                        float time, float damping)
+{
+    const VxScalar pull = VxScalarMultiply(arithmetic,
+                                           VxScalarMultiply(arithmetic, Difference(arithmetic, target, position),
+                                                            VxScalarLoad(arithmetic, force)),
+                                           VxScalarLoad(arithmetic, time));
+    const VxScalar momentum = VxScalarMultiply(arithmetic, Difference(arithmetic, position, oldPosition),
+                                               VxScalarLoad(arithmetic, damping));
+    return VxScalarStore(arithmetic, VxScalarAdd(arithmetic, VxScalarAdd(arithmetic, pull, momentum),
+                                                 VxScalarLoad(arithmetic, position)));
+}
 
 CK3dEntity *GetChildOfTarget(int prefixLength, const char *name, CK3dEntity *target)
 {
@@ -336,8 +439,12 @@ int InitializeExtra(const CKBehaviorContext &behcontext)
     beh->GetInputParameterValue(FORCE, &force);
     beh->GetInputParameterValue(FORCE_WIDTH, &forceWidth);
 
-    forceWidth /= (float)smallBallCount;
-    force -= forceWidth;
+    // 0x10001C95: every step is stored.
+    VxScalarContext arithmetic;
+    VxScalarInitContext(arithmetic);
+    forceWidth = VxScalarStore(arithmetic, VxScalarDivide(arithmetic, VxScalarLoad(arithmetic, forceWidth),
+                                                          VxScalarLoad(arithmetic, (int32_t)smallBallCount)));
+    force = VxScalarStore(arithmetic, Difference(arithmetic, force, forceWidth));
 
     SmallBall *prev = NULL;
     for (int i = 0; i < smallBallCount; ++i)
@@ -369,7 +476,8 @@ int InitializeExtra(const CKBehaviorContext &behcontext)
         VxVector pos;
         ball->GetPosition(&pos);
 
-        force += forceWidth;
+        force = VxScalarStore(arithmetic, VxScalarAdd(arithmetic, VxScalarLoad(arithmetic, forceWidth),
+                                                      VxScalarLoad(arithmetic, force)));
         SmallBall *current = new SmallBall(NULL, ball, pos, force, true);
         if (i == 0)
             smallBalls = current;
@@ -449,16 +557,6 @@ int ActivateExtra(const CKBehaviorContext &behcontext)
     return CKBR_OK;
 }
 
-float CalcDistanceSquare(CK3dEntity *target, VxVector pos)
-{
-    if (!target)
-        return -1.0f;
-
-    VxVector targetPos;
-    target->GetPosition(&targetPos);
-    return SquareMagnitude(pos - targetPos);
-}
-
 int ExecuteExtraOnIdle(const CKBehaviorContext &behcontext)
 {
     CKBehavior *beh = behcontext.Behavior;
@@ -479,7 +577,12 @@ int ExecuteExtraOnIdle(const CKBehaviorContext &behcontext)
     beh->GetInputParameterValue(ACTIVATION_DISTANCE, &activationDistance);
     activationDistance = activationDistance * activationDistance;
 
-    if (CalcDistanceSquare(target, ballPos) > activationDistance)
+    VxVector targetPos;
+    target->GetPosition(&targetPos);
+
+    VxScalarContext arithmetic;
+    VxScalarInitContext(arithmetic);
+    if (!IsWithinSquare(arithmetic, ballPos, targetPos, activationDistance))
     {
         float rotationSpeed;
         beh->GetInputParameterValue(ROTATION_SPEED, &rotationSpeed);
@@ -494,44 +597,14 @@ int ExecuteExtraOnIdle(const CKBehaviorContext &behcontext)
             return CKBR_PARAMETERERROR;
 
         VxVector pos;
-        VxVector vec;
-        VxVector newPos;
         VxMatrix mat;
 
         int i = 0;
         for (SmallBall *node = smallBalls; node != NULL; node = node->next)
         {
-            vec.Set(0.0f, 1.0f, 0.0f);
-            switch (i++)
-            {
-            case 0:
-                vec.Set(0.0f, 1.0f, 0.0f);
-                break;
-            case 1:
-                vec.Set(0.0f, 0.0f, 1.0f);
-                break;
-            case 2:
-                vec.Set(1.0f, 0.0f, 0.0f);
-                break;
-            case 3:
-                vec.Set(0.5f, 0.5f, 0.707f);
-                break;
-            case 4:
-                vec.Set(0.707f, -0.707f, 0.0f);
-                break;
-            case 5:
-                vec.Set(-0.5f, -0.5f, 0.707f);
-                break;
-            default:
-                break;
-            }
-
             node->ball->GetPosition(&pos, target);
-            Vx3DMatrixFromRotation(mat, vec, rotationSpeed);
-            Vx3DRotateVector(&newPos, mat, &pos);
-            float m = newPos.Magnitude();
-            if (m > 0.0f && m != 2.0f)
-                newPos *= (1.0f / m) * 2;
+            GetIdleRotation(mat, i++, rotationSpeed);
+            const VxVector newPos = RotateIdlePosition(arithmetic, pos, mat);
             node->ball->SetPosition(&newPos, target);
         }
     }
@@ -633,6 +706,9 @@ int ExecuteExtraOnActivated(const CKBehaviorContext &behcontext)
     if (!smallBalls)
         return CKBR_PARAMETERERROR;
 
+    VxScalarContext arithmetic;
+    VxScalarInitContext(arithmetic);
+
     VxVector pos;
     for (SmallBall *node = smallBalls; node != NULL; node = node->next)
     {
@@ -641,7 +717,15 @@ int ExecuteExtraOnActivated(const CKBehaviorContext &behcontext)
         node->ball->GetPosition(&pos);
         node->position = pos;
 
-        VxVector newPos = pos + (pos - oldPos) * awayDamping + (pos - awayPos) * awayForce;
+        // The distances from awayPos are stored for y and z, not for x.
+        const VxScalar awayX = Difference(arithmetic, pos.x, awayPos.x);
+        const float awayY = VxScalarStore(arithmetic, Difference(arithmetic, pos.y, awayPos.y));
+        const float awayZ = VxScalarStore(arithmetic, Difference(arithmetic, pos.z, awayPos.z));
+
+        const VxVector newPos(
+            FlyAway(arithmetic, pos.x, oldPos.x, awayX, awayDamping, awayForce),
+            FlyAway(arithmetic, pos.y, oldPos.y, VxScalarLoad(arithmetic, awayY), awayDamping, awayForce),
+            FlyAway(arithmetic, pos.z, oldPos.z, VxScalarLoad(arithmetic, awayZ), awayDamping, awayForce));
         node->ball->SetPosition(&newPos);
     }
 
@@ -685,6 +769,9 @@ int ExecuteExtraOnHit(const CKBehaviorContext &behcontext)
     float timeValue;
     beh->GetLocalParameterValue(TIME_VALUE, &timeValue);
 
+    VxScalarContext arithmetic;
+    VxScalarInitContext(arithmetic);
+
     VxVector pos;
     int activatedBallCount = 0;
     int i = 0;
@@ -697,7 +784,7 @@ int ExecuteExtraOnHit(const CKBehaviorContext &behcontext)
 
         float collDistance = 2.0f;
         beh->GetInputParameterValue(EXTRA_POINTS_COLLDISTANCE, &collDistance);
-        if (!(SquareMagnitude(ballPos - pos) > collDistance)) // the original skips only if greater: a NaN is within
+        if (IsWithinSquare(arithmetic, pos, ballPos, collDistance))
         {
             ++activatedBallCount;
             node->flag = false;
@@ -748,7 +835,10 @@ int ExecuteExtraOnHit(const CKBehaviorContext &behcontext)
             VxVector oldPos = node->position;
             node->position = pos;
 
-            VxVector newPos = pos + (pos - oldPos) * damping + (ballPos - pos) * node->force * timeValue;
+            const VxVector newPos(
+                FollowBall(arithmetic, ballPos.x, pos.x, oldPos.x, node->force, timeValue, damping),
+                FollowBall(arithmetic, ballPos.y, pos.y, oldPos.y, node->force, timeValue, damping),
+                FollowBall(arithmetic, ballPos.z, pos.z, oldPos.z, node->force, timeValue, damping));
             node->ball->SetPosition(&newPos);
         }
     }
