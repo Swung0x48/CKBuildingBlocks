@@ -357,6 +357,10 @@ public:
     // Freed with the named surfaces (DeleteCollisionSurfaces).
     PhysicsSurfaceMemo *m_SurfaceMemo;
 
+    // The bridge's ball pieces have their own random stream, independent of the
+    // game's effects and of IVP's movement checks. It survives an environment reset.
+    unsigned int m_BallPieceSeed = 1;
+
     // Whether the body guard covers this entity's body: the guard is on, the
     // entity is neither the player's ball nor one of the exempt entities.
     CKBOOL KeepsBodyOf(CK_ID id) const
