@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include <string.h>
 #include "DoOp_BackCompatibility.h"
 
 CKObjectDeclaration *FillBehaviorDoOperaDecl();
@@ -167,6 +168,7 @@ CKERROR DoOperaCallBack(const CKBehaviorContext &behcontext)
         }
 
         A_LocalOpStruct opstruct;
+        memset(&opstruct, 0, sizeof(opstruct)); // The local includes any trailing padding.
         opstruct.opfct = pm->GetOperationFunction(opg, og, i1g, i2g);
         opstruct.swap = FALSE;
         if (!opstruct.opfct)
