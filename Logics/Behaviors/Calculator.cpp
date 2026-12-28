@@ -612,6 +612,7 @@ CKERROR CalculatorCallBack(const CKBehaviorContext& behcontext)
       beh->SetLocalParameterValue(0, local_expr,(int)strlen(local_expr)+1);
       
       Node_Total_Struct nts;
+      memset(&nts, 0, sizeof(nts)); // The local includes the padding between fields.
       nts.nb_node = 0;
       nts.node_stack = NULL;
       beh->SetLocalParameterValue(1, &nts, sizeof(Node_Total_Struct));
