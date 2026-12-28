@@ -52,3 +52,10 @@ ckbb_add_module(TT_ParticleSystems_RT
                 TimeDependentPointParticleSystem.cpp
                 WaveParticleSystem.cpp
 )
+ckbb_tests_enabled(TT_ParticleSystems_RT _module_tests_enabled)
+if (_module_tests_enabled AND TARGET TT_ParticleSystems_RTStatic)
+    add_executable(ParticleInteractorsTest tests/ParticleInteractorsTest.cpp)
+    target_link_libraries(ParticleInteractorsTest PRIVATE TT_ParticleSystems_RTStatic CK2 VxMath)
+    target_compile_features(ParticleInteractorsTest PRIVATE cxx_std_17)
+    add_test(NAME ParticleInteractorsTest COMMAND ParticleInteractorsTest)
+endif ()
