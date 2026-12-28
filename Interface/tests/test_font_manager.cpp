@@ -65,6 +65,56 @@ static void CheckFailedFontRead(CKFontManager *manager, int noto)
 }
 #endif
 
+class MouseProbe : public CKInputManager
+{
+public:
+    explicit MouseProbe(CKContext *context) : CKInputManager(context, (CKSTRING)"Mouse probe") {}
+    int queries = 0;
+
+    void EnableKeyboardRepetition(CKBOOL) override {}
+    CKBOOL IsKeyboardRepetitionEnabled() override { return {}; }
+    CKBOOL IsKeyDown(CKDWORD, CKDWORD *) override { return {}; }
+    CKBOOL IsKeyUp(CKDWORD) override { return {}; }
+    CKBOOL IsKeyToggled(CKDWORD, CKDWORD *) override { return {}; }
+    int GetKeyName(CKDWORD, char *) override { return {}; }
+    CKDWORD GetKeyFromName(CKSTRING) override { return {}; }
+    unsigned char *GetKeyboardState() override { return nullptr; }
+    CKBOOL IsKeyboardAttached() override { return {}; }
+    int GetNumberOfKeyInBuffer() override { return {}; }
+    int GetKeyFromBuffer(int, CKDWORD &, CKDWORD *) override { return {}; }
+    CKBOOL IsMouseButtonDown(CK_MOUSEBUTTON) override { return {}; }
+    CKBOOL IsMouseClicked(CK_MOUSEBUTTON) override { return {}; }
+    CKBOOL IsMouseToggled(CK_MOUSEBUTTON) override { return {}; }
+    void GetMouseButtonsState(CKBYTE *) override {}
+    void GetMousePosition(Vx2DVector &position, CKBOOL) override { ++queries; position = Vx2DVector(0, 0); }
+    void GetMouseRelativePosition(VxVector &) override {}
+    CKBOOL IsMouseAttached() override { return {}; }
+    CKBOOL IsJoystickAttached(int) override { return {}; }
+    void GetJoystickPosition(int, VxVector *) override {}
+    void GetJoystickRotation(int, VxVector *) override {}
+    void GetJoystickSliders(int, Vx2DVector *) override {}
+    void GetJoystickPointOfViewAngle(int, float *) override {}
+    CKDWORD GetJoystickButtonsState(int) override { return {}; }
+    CKBOOL IsJoystickButtonDown(int, int) override { return {}; }
+    void Pause(CKBOOL) override {}
+    void ShowCursor(CKBOOL) override {}
+    CKBOOL GetCursorVisibility() override { return {}; }
+    VXCURSOR_POINTER GetSystemCursor() override { return {}; }
+    void SetSystemCursor(VXCURSOR_POINTER) override {}
+};
+
+static void CheckMousePicking(CKContext *context, CKFontManager *fonts)
+{
+    MouseProbe *mouse = new MouseProbe(context);
+    context->RegisterNewManager(mouse);
+    Require(fonts->PreProcess() == CK_OK && mouse->queries == 1, "picking enabled by default");
+    fonts->SetMousePickingEnabled(FALSE);
+    Require(fonts->PreProcess() == CK_OK && mouse->queries == 1, "disabled picking skips input");
+    Require(!fonts->GetEntityUnderMouse(), "no hover target while disabled");
+    fonts->SetMousePickingEnabled(TRUE);
+    Require(fonts->PreProcess() == CK_OK && mouse->queries == 2, "picking resumes");
+}
+
 struct Runtime
 {
     CKContext *context = NULL;
@@ -89,6 +139,7 @@ int main()
         CKParameterManager *parameters = runtime.context->GetParameterManager();
         Require(parameters->RegisterNewEnum(CKPGUID_FONTNAME, "Font Name", "") == CK_OK, "font enumeration registration");
         CKFontManager *manager = new CKFontManager(runtime.context);
+        CheckMousePicking(runtime.context, manager);
         Require(manager->RegenerateFontEnumeration(), "font enumeration");
         CKEnumStruct *fonts = parameters->GetEnumDescByType(parameters->ParameterGuidToType(CKPGUID_FONTNAME));
         Require(fonts && fonts->NbData > 0, "enumerated font families");

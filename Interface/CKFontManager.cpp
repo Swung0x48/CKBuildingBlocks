@@ -626,6 +626,8 @@ CKERROR CKFontManager::PreProcess()
 	///
 	// we need to find the 2DEntity under the mouse cursor
 	m_EntityUnderMouse = NULL;
+	if (m_MousePickingDisabled)
+		return CK_OK;
 
 	CKInputManager *im = (CKInputManager *)m_Context->GetManagerByGuid(INPUT_MANAGER_GUID);
 	if (!im)

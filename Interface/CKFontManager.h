@@ -267,6 +267,15 @@ public:
     // entity under mouse
     CK2dEntity *GetEntityUnderMouse() { return m_EntityUnderMouse; }
 
+    // Hosts with no pointing device can skip the per-frame 2D hit test.
+    // Re-enabling picking takes effect at the next PreProcess.
+    void SetMousePickingEnabled(CKBOOL enabled)
+    {
+        m_MousePickingDisabled = !enabled;
+        if (!enabled)
+            m_EntityUnderMouse = NULL;
+    }
+
     // Text Lines
     void ClearLines();
     void AddLine(LineData &data);
@@ -323,6 +332,8 @@ public:
     CKBOOL m_VersionUpdate;
 
 private:
+    CKBOOL m_MousePickingDisabled = FALSE;
+
     void ClearFontData();
     void ClearTextData();
     void OnTextureToBeDeleted();
