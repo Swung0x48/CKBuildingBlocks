@@ -5,7 +5,7 @@
 //
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
-#include "CKAll.h"
+#include "SkyState.h"
 
 #define TERRATOOLS_GUID CKGUID(0x56495254, 0x4f4f4c53)
 
@@ -15,15 +15,6 @@ int Sky(const CKBehaviorContext &behcontext);
 CKERROR SkyCallBack(const CKBehaviorContext &behcontext);
 int SkyPreRenderCallback(CKRenderContext *dev, CKRenderObject *mov, void *arg);
 int SkyPostRenderCallback(CKRenderContext *dev, CKRenderObject *mov, void *arg);
-
-typedef struct
-{
-    float effect;     // Distortion Effect
-    VxMatrix projmat; // Projection Matrix
-    CK3dEntity *entity;
-    CK3dEntity *orientation;
-    CKBOOL is_on;
-} Effect_ProjMat;
 
 CKObjectDeclaration *FillBehaviorSkyDecl()
 {
@@ -487,7 +478,6 @@ CKERROR SkyCallBack(const CKBehaviorContext &behcontext)
         }
 
         Effect_ProjMat efp;
-        memset(&efp, 0, sizeof(Effect_ProjMat));
         beh->SetLocalParameterValue(SKY_AROUND, &efp, sizeof(Effect_ProjMat));
     }
     break;
@@ -495,7 +485,6 @@ CKERROR SkyCallBack(const CKBehaviorContext &behcontext)
     case CKM_BEHAVIORSETTINGSEDITED:
     {
         Effect_ProjMat efp;
-        memset(&efp, 0, sizeof(Effect_ProjMat));
         beh->SetLocalParameterValue(SKY_AROUND, &efp, sizeof(Effect_ProjMat));
 
         int sideMaterials = 0;
@@ -556,7 +545,6 @@ CKERROR SkyCallBack(const CKBehaviorContext &behcontext)
     case CKM_BEHAVIORLOAD:
     {
         Effect_ProjMat efp;
-        memset(&efp, 0, sizeof(Effect_ProjMat));
         beh->SetLocalParameterValue(SKY_AROUND, &efp, sizeof(Effect_ProjMat));
     }
     break;
