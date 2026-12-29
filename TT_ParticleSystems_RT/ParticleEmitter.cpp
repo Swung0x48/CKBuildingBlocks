@@ -3,6 +3,7 @@
 #include <stdio.h>
 
 #include "ParticleEmitter.h"
+#include "ParticleGuids.h"
 #include "ParticleManager.h"
 #include "ParticleSystemRenderCallbacks.h"
 
@@ -93,6 +94,7 @@ ParticleEmitter::ParticleEmitter(CKContext *ctx, CK_ID entity, const char *name)
 
     m_DeltaTime = 0.0f;
     m_Active = FALSE;
+    m_PlaceDraws = 0;
 
     InitParticleSystem();
 };
@@ -112,6 +114,13 @@ void ParticleEmitter::InitParticleSystem()
         delete[] m_BackPool;
         m_BackPool = NULL;
     }
+    if (m_PlaceDraws)
+    {
+        m_BackPool = new CKBYTE[m_MaximumParticles * sizeof(float) + 16];
+        particles = m_Pool = NULL;
+        particleCount = 0;
+        return;
+    }
     m_BackPool = new CKBYTE[m_MaximumParticles * sizeof(Particle) + 16];
 
     m_Pool = (Particle *)(((uintptr_t)(m_BackPool + 15)) & ~(uintptr_t)15);
@@ -126,18 +135,28 @@ void ParticleEmitter::InitParticleSystem()
 
 void ParticleEmitter::UpdateParticles(float rdeltat)
 {
-    ParticleManager *pm = (ParticleManager *)m_Context->GetManagerByGuid(PARTICLE_MANAGER_GUID);
+    if (m_PlaceDraws) // without deflectors, so without impacts
+    {
+        AgeLives(rdeltat);
+        return;
+    }
 
-    // We clear the impact array
     m_Impacts.Clear();
     m_CurrentImpact = 0;
+    if (!particles)
+        return;
+    if (m_AgeOnly)
+    {
+        AgeParticles(rdeltat);
+        return;
+    }
+
+    ParticleManager *pm = NULL;
+    if (m_InteractorsFlags || m_DeflectorsFlags)
+        pm = (ParticleManager *)m_Context->GetManagerByGuid(PARTICLE_MANAGER_GUID);
 
     float deltat;
     Particle *particle = particles;
-    // If there is no particles yet, we buzz off
-    if (!particles)
-        return;
-
     VxVector minv(100000, 100000, 100000), maxv(-100000, -100000, -100000);
     g_Min[0] = g_Min[1] = g_Min[2] = g_Min[3] = 1e6f;
     g_Max[0] = g_Max[1] = g_Max[2] = g_Max[3] = -1e6f;
@@ -374,6 +393,53 @@ void ParticleEmitter::UpdateParticles(float rdeltat)
         pm->ManageObjectDeflectors(this, rdeltat);
 }
 
+// The lifetime arithmetic and the list work of UpdateParticles, without the picture.
+void ParticleEmitter::AgeParticles(float rdeltat)
+{
+    Particle *particle = particles;
+    while (particle)
+    {
+        Particle *next = particle->next;
+        if (particle->m_Life > 0)
+        {
+            particle->m_Life -= (particle->m_Life < rdeltat) ? particle->m_Life : rdeltat;
+        }
+        else
+        {
+            if (particle->prev)
+                particle->prev->next = next;
+            else
+                particles = next;
+            if (next)
+                next->prev = particle->prev;
+            particle->next = m_Pool;
+            m_Pool = particle;
+            particleCount--;
+        }
+        particle = next;
+    }
+}
+
+// A particle whose life has run out is removed one update later, and until then it takes a place under the maximum.
+void ParticleEmitter::AgeLives(float rdeltat)
+{
+    float *lives = GetLives();
+    const int count = particleCount;
+    int left = 0;
+    for (int i = 0; i < count; ++i)
+        left += lives[i] > 0;
+    if (left < count)
+    {
+        left = 0;
+        for (int i = 0; i < count; ++i)
+            if (lives[i] > 0)
+                lives[left++] = lives[i];
+        particleCount = left;
+    }
+    for (int i = 0; i < left; ++i)
+        lives[i] -= (lives[i] < rdeltat) ? lives[i] : rdeltat;
+}
+
 void ParticleEmitter::UpdateParticles2(float rdeltat)
 {
     ParticleManager *pm = (ParticleManager *)m_Context->GetManagerByGuid(PARTICLE_MANAGER_GUID);
@@ -605,6 +671,12 @@ void ParticleEmitter::AddParticles()
     }
     if (emits <= 0)
         return;
+
+    if (m_PlaceDraws)
+    {
+        DrawBirths(emits);
+        return;
+    }
 
     do
     {
@@ -877,6 +949,54 @@ void ParticleEmitter::AddParticles()
     } while (--emits);
 }
 
+// The births of AddParticles and AddParticles2: the same draws in the same order, of which only the lifetime is used.
+// Without interactors and deflectors, so without the draws for bounce, weight and surface.
+void ParticleEmitter::DrawBirths(int births)
+{
+    int before = m_PlaceDraws + 1; // and the density
+    if (m_VariancesFlags & PV_SPEED)
+        before += 1;
+    if (m_RenderMode == PR_OBJECT) // which object of the group
+        before += 1;
+    if ((m_VariancesFlags & PV_ANGULARSPEED) &&
+        (m_RenderMode == PR_SPRITE || m_RenderMode == PR_FSPRITE || m_RenderMode == PR_OBJECT))
+        before += 1;
+
+    int after = 0;
+    if (m_VariancesFlags & PV_INITIALCOLOR)
+        after += 4;
+    if ((m_EvolutionsFlags & PE_COLOR) && (m_VariancesFlags & PV_ENDINGCOLOR))
+        after += 4;
+    if (m_VariancesFlags & PV_INITIALSIZE)
+        after += 1;
+    if ((m_EvolutionsFlags & PE_SIZE) && (m_VariancesFlags & PV_ENDINGSIZE))
+        after += 1;
+    if (m_RenderMode == PR_SPRITE || (m_RenderMode >= PR_OSPRITE && m_RenderMode <= PR_PSPRITE))
+    {
+        if (m_VariancesFlags & PV_INITIALTEXTURE)
+            after += 1;
+        if ((m_EvolutionsFlags & PE_TEXTURE) && m_TextureFrameCount > 1 && (m_VariancesFlags & PV_SPEEDTEXTURE))
+            after += 1;
+    }
+
+    float *lives = GetLives();
+    do
+    {
+        if (particleCount >= m_MaximumParticles || particleCount >= totalParticles)
+            break;
+        for (int i = 0; i < before; ++i)
+            m_Context->Random();
+        float life = m_Life;
+        if (m_VariancesFlags & PV_LIFESPAN)
+            life = m_Life + m_LifeVariation * ParticleRandomSigned(m_Context);
+        if (life <= 0.0f)
+            life = 0.001f;
+        lives[particleCount++] = life;
+        for (int i = 0; i < after; ++i)
+            m_Context->Random();
+    } while (--births > 0);
+}
+
 void ParticleEmitter::AddParticles2()
 {
     CK3dEntity *ent = (CK3dEntity *)m_Context->GetObject(m_Entity);
@@ -916,6 +1036,12 @@ void ParticleEmitter::AddParticles2()
             int emitCount = (int)(emits * time);
 
             self->m_Time = 0.0f;
+
+            if (m_PlaceDraws)
+            {
+                DrawBirths(emitCount);
+                return;
+            }
 
             VxVector pos;
             ent->GetPosition(&pos);
@@ -1584,6 +1710,33 @@ void ParticleEmitter::ReadInputs(CKBehavior *beh)
     }
 }
 
+// InitiateParticle and InitiateDirection have a fixed draw count for
+// these emitters. Other emitters still run the original birth code.
+static short PlacementDraws(CKGUID guid)
+{
+    if (guid == POINTSYSTEM_GUID || guid == TIMEPOINTSYSTEM_GUID)
+        return 4;
+    if (guid == PLANARSYSTEM_GUID)
+        return 6;
+    if (guid == SPHERICALSYSTEM_GUID)
+        return 3;
+    return 0;
+}
+
+void ParticleEmitter::ConfigureStorage(const ParticleManager &manager, CKGUID guid)
+{
+    m_AgeOnly = manager.IsUnseen() && !m_InteractorsFlags && !m_DeflectorsFlags;
+    const short draws = m_AgeOnly && manager.IsDrawsOnly() ? PlacementDraws(guid) : 0;
+    if (draws != m_PlaceDraws)
+    {
+        // Lifetimes and linked particles cannot share a live pool.
+        m_PlaceDraws = draws;
+        m_Impacts.Clear();
+        m_CurrentImpact = 0;
+        InitParticleSystem();
+    }
+}
+
 void ParticleEmitter::ReadSettings(CKBehavior *beh)
 {
     // Patch to see if it's not an old behavior
@@ -1778,6 +1931,8 @@ void ParticleEmitter::ReadSettings(CKBehavior *beh)
 
     // Message to deflectors...
     beh->GetLocalParameterValue(MESSAGE, &m_MessageType);
+
+    ConfigureStorage(*pm, beh->GetPrototypeGuid());
 }
 
 void ParticleEmitter::SetState(CKRenderContext *dev, CKBOOL gouraud)
