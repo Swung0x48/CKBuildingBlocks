@@ -361,6 +361,10 @@ foreach (MODULE IN LISTS CKBB_ALL_MODULES)
     endif ()
 endforeach ()
 
+if (TARGET TT_Gravity_RT OR TARGET TT_Gravity_RTStatic OR TARGET TT_Toolbox_RT OR TARGET TT_Toolbox_RTStatic)
+    add_subdirectory(X87Kernels)
+endif ()
+
 # =============================================================================
 # Configuration summary
 # =============================================================================
