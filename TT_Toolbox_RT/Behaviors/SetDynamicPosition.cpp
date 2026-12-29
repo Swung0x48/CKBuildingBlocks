@@ -13,16 +13,12 @@ CKObjectDeclaration *FillBehaviorSetDynamicPositionDecl();
 CKERROR CreateSetDynamicPositionProto(CKBehaviorPrototype **pproto);
 int SetDynamicPosition(const CKBehaviorContext &behcontext);
 
-static float AdvanceDynamicPosition(VxScalarContext &arithmetic, float target, float distance, float offset,
+static float AdvanceDynamicPosition(const VxScalarContext &math, float target, float distance, float offset,
                                     float force, float delta, float damping)
 {
-    const VxScalar error =
-        VxScalarSubtract(arithmetic, VxScalarLoad(arithmetic, distance), VxScalarLoad(arithmetic, offset));
-    const VxScalar response = VxScalarMultiply(arithmetic, error, VxScalarLoad(arithmetic, force));
-    const VxScalar momentum =
-        VxScalarMultiply(arithmetic, VxScalarLoad(arithmetic, delta), VxScalarLoad(arithmetic, damping));
-    return VxScalarStore(arithmetic, VxScalarAdd(arithmetic, VxScalarAdd(arithmetic, response, momentum),
-                                                 VxScalarLoad(arithmetic, target)));
+    const VxScalar response = (math.Load(distance) - offset) * force;
+    const VxScalar momentum = math.Load(delta) * damping;
+    return (response + momentum + target).ToFloat();
 }
 
 CKObjectDeclaration *FillBehaviorSetDynamicPositionDecl()
@@ -161,20 +157,18 @@ int SetDynamicPosition(const CKBehaviorContext &behcontext)
     float maxDistance2Target;
     beh->GetInputParameterValue(11, &maxDistance2Target);
 
-    VxScalarContext arithmetic;
-    VxScalarInitContext(arithmetic);
-    const VxScalar time =
-        VxScalarMultiply(arithmetic, VxScalarLoad(arithmetic, behcontext.DeltaTime), VxScalarLoad(arithmetic, 0.001f));
-    forceX = VxScalarStore(arithmetic, VxScalarMultiply(arithmetic, time, VxScalarLoad(arithmetic, forceX)));
-    forceY = VxScalarStore(arithmetic, VxScalarMultiply(arithmetic, time, VxScalarLoad(arithmetic, forceY)));
-    forceZ = VxScalarStore(arithmetic, VxScalarMultiply(arithmetic, time, VxScalarLoad(arithmetic, forceZ)));
+    const VxScalarContext math;
+    const VxScalar time = math.Load(behcontext.DeltaTime) * 0.001f;
+    forceX = (time * forceX).ToFloat();
+    forceY = (time * forceY).ToFloat();
+    forceZ = (time * forceZ).ToFloat();
 
     targetPosition.x =
-        AdvanceDynamicPosition(arithmetic, targetPosition.x, position.x, offsetX, forceX, delta.x, dampingX);
+        AdvanceDynamicPosition(math, targetPosition.x, position.x, offsetX, forceX, delta.x, dampingX);
     targetPosition.y =
-        AdvanceDynamicPosition(arithmetic, targetPosition.y, position.y, offsetY, forceY, delta.y, dampingY);
+        AdvanceDynamicPosition(math, targetPosition.y, position.y, offsetY, forceY, delta.y, dampingY);
     targetPosition.z =
-        AdvanceDynamicPosition(arithmetic, targetPosition.z, position.z, offsetZ, forceZ, delta.z, dampingZ);
+        AdvanceDynamicPosition(math, targetPosition.z, position.z, offsetZ, forceZ, delta.z, dampingZ);
 
     objectPosition -= targetPosition;
 
