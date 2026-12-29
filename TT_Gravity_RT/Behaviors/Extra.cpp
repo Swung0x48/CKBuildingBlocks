@@ -7,6 +7,7 @@
 /////////////////////////////////////////////////////
 #include "CKAll.h"
 #include "VxScalar.h"
+#include "ExtraRotation.h"
 
 #define TERRATOOLS_GUID CKGUID(0x56495254, 0x4f4f4c53)
 
@@ -137,6 +138,7 @@ struct SmallBall
     VxVector position;
     float force;
     bool flag;
+    TTExtra::IdleRotation rotation;
 
     SmallBall(SmallBall *n, CK3dEntity *b, const VxVector &pos, float f, bool init)
         : next(n), ball(b), position(pos), force(f), flag(init) {}
@@ -168,19 +170,6 @@ static bool IsWithinSquare(VxScalarContext &arithmetic, const VxVector &first, c
                                                     VxScalarMultiply(arithmetic, y, y)),
                                         VxScalarMultiply(arithmetic, x, x));
     return VxScalarCompare(arithmetic, square, VxScalarLoad(arithmetic, limit)) != VXSCALAR_GREATER;
-}
-
-// 0x100026C6: the rotation of small ball i while idle.
-static void GetIdleRotation(VxMatrix &rotation, int i, float angle)
-{
-    static const float axes[6][3] = {{0.0f, 1.0f, 0.0f},   {0.0f, 0.0f, 1.0f},     {1.0f, 0.0f, 0.0f},
-                                     {0.5f, 0.5f, 0.707f}, {0.707f, -0.707f, 0.0f}, {-0.5f, -0.5f, 0.707f}};
-    if (i >= 6) // the original sets no axis from the seventh ball on: the sixth's stays
-        i = 5;
-    const VxVector axis(axes[i][0], axes[i][1], axes[i][2]);
-    // Intel RSQRTSS estimates for the unit and diagonal axes in the original game.
-    const float inverseLength = i < 3 ? 0.999755859375f : 1.000244140625f;
-    Vx3DMatrixFromRotationWithAxisEstimate(rotation, axis, angle, inverseLength);
 }
 
 // 0x10002768: rotates the position and puts it back at distance 2 from the center.
@@ -597,13 +586,12 @@ int ExecuteExtraOnIdle(const CKBehaviorContext &behcontext)
             return CKBR_PARAMETERERROR;
 
         VxVector pos;
-        VxMatrix mat;
 
         int i = 0;
         for (SmallBall *node = smallBalls; node != NULL; node = node->next)
         {
             node->ball->GetPosition(&pos, target);
-            GetIdleRotation(mat, i++, rotationSpeed);
+            const VxMatrix &mat = node->rotation.Get(i++, rotationSpeed);
             const VxVector newPos = RotateIdlePosition(arithmetic, pos, mat);
             node->ball->SetPosition(&newPos, target);
         }

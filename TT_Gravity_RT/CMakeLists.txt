@@ -19,3 +19,11 @@ if (_module_tests_enabled AND TARGET CK2_3DStatic)
             WORKING_DIRECTORY "$<TARGET_FILE_DIR:CK2>"
     )
 endif ()
+
+if (_module_tests_enabled AND TARGET TT_Gravity_RTStatic)
+    add_executable(ExtraRotationTest tests/ExtraRotationTest.cpp)
+    target_link_libraries(ExtraRotationTest PRIVATE VxMath)
+    target_compile_features(ExtraRotationTest PRIVATE cxx_std_17)
+    ckbb_configure_test_runtime(ExtraRotationTest)
+    add_test(NAME ExtraRotationTest COMMAND ExtraRotationTest)
+endif ()
