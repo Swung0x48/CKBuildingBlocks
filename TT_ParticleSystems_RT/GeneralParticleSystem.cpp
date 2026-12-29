@@ -320,7 +320,7 @@ int GeneralParticleSystem(const CKBehaviorContext &behcontext)
     // This section of code can go into the render call back, and return premature
     // if particle is shutdown
     // if there is no more particles and the behavior is inactive
-    if (!activity && !(pe->GetParticles()))
+    if (!activity && !pe->particleCount)
     {
         ShowParticles(beh, FALSE);
         beh->ActivateOutput(1);

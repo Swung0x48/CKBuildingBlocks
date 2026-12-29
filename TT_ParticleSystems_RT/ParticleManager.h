@@ -43,6 +43,18 @@ public:
 
     // Methods
 
+    // Configure before loading systems in contexts without rendering.
+    // Independent particles age without movement. The optional compact
+    // mode stores only lifetimes where birth draws can be replayed.
+    // Do not use when inspecting positions or particle bounds.
+    void SetUnseen(CKBOOL unseen, CKBOOL drawsOnly = FALSE)
+    {
+        m_Unseen = unseen;
+        m_DrawsOnly = unseen && drawsOnly;
+    }
+    CKBOOL IsUnseen() const { return m_Unseen; }
+    CKBOOL IsDrawsOnly() const { return m_DrawsOnly; }
+
     // Particle System Creation
     ParticleEmitter *CreateNewEmitter(CKGUID guid, CK_ID entity);
     void DeleteEmitter(ParticleEmitter *iEmitter);
@@ -148,6 +160,9 @@ public:
     CKBOOL m_ShowInteractors;
 
     int m_TotalParticleCount;
+
+    CKBOOL m_Unseen = FALSE; // SetUnseen
+    CKBOOL m_DrawsOnly = FALSE;
 
 protected:
     void _InteractorsSetRemoveMesh(int iAttribute, CK_ID iMeshID, CKBOOL iAdd);

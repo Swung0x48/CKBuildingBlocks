@@ -16,17 +16,24 @@ public:
 
     // initialize the pool
     void InitParticleSystem();
+    void ConfigureStorage(const ParticleManager &manager, CKGUID guid);
     // Updates the particles
     void UpdateParticles(float deltat);
+    void AgeParticles(float deltat); // all UpdateParticles does when nobody sees them
+    void AgeLives(float deltat);     // the same when only the lives are kept
     void UpdateParticles2(float deltat);
     // Add new particles
     void AddParticles();
     void AddParticles2();
     void AddParticles3();
+    void DrawBirths(int births); // what they do to every particle, when only the lives are kept
 
     void SetState(CKRenderContext *dev, CKBOOL gouraud = FALSE);
 
     Particle *GetParticles() { return particles; }
+
+    // With m_PlaceDraws: what is left of the life of each of the particleCount particles, in the pool's memory.
+    float *GetLives() { return (float *)(((uintptr_t)(m_BackPool + 15)) & ~(uintptr_t)15); }
 
     // the emitter 3d entity
     CK_ID m_Entity;
@@ -146,6 +153,11 @@ public:
 
     float m_DeltaTime;
     CKBOOL m_Active;
+
+    // 0: the emitter keeps its particles. Otherwise (ParticleManager::SetUnseen) it keeps only their lives, and this is
+    // how many random numbers a birth draws for the place and the direction.
+    short m_PlaceDraws;
+    bool m_AgeOnly = false;
 
 protected:
     // create the particle at its initial position : depends on the emitter type
