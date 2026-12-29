@@ -124,6 +124,59 @@ void ParticleEmitter::InitParticleSystem()
     particleCount = 0;
 }
 
+namespace
+{
+// Retain all lanes across the loop. Rebuilding a three-component result
+// after each comparison can force a spill and repacking on each sample.
+class ParticleBounds
+{
+public:
+    ParticleBounds()
+    {
+        const VxVector low(100000, 100000, 100000), high(-100000, -100000, -100000);
+#if defined(VX_SIMD_SSE)
+        m_Min = VxSIMDLoadFloat3(&low.x);
+        m_Max = VxSIMDLoadFloat3(&high.x);
+#else
+        m_Min = low;
+        m_Max = high;
+#endif
+    }
+
+    void Include(const VxVector &position)
+    {
+        // Ties and unordered comparisons keep the second operand.
+#if defined(VX_SIMD_SSE)
+        const vx_simd_float4 point = VxSIMDLoadFloat3(&position.x);
+        m_Min = VxSIMDMin(point, m_Min);
+        m_Max = VxSIMDMax(point, m_Max);
+#else
+        m_Min = Minimize(position, m_Min);
+        m_Max = Maximize(position, m_Max);
+#endif
+    }
+
+    VxBbox Box() const
+    {
+#if defined(VX_SIMD_SSE)
+        VxVector low, high;
+        VxSIMDStoreFloat3(&low.x, m_Min);
+        VxSIMDStoreFloat3(&high.x, m_Max);
+        return VxBbox(low, high);
+#else
+        return VxBbox(m_Min, m_Max);
+#endif
+    }
+
+private:
+#if defined(VX_SIMD_SSE)
+    vx_simd_float4 m_Min, m_Max;
+#else
+    VxVector m_Min, m_Max;
+#endif
+};
+} // namespace
+
 void ParticleEmitter::UpdateParticles(float rdeltat)
 {
     ParticleManager *pm = (ParticleManager *)m_Context->GetManagerByGuid(PARTICLE_MANAGER_GUID);
@@ -138,7 +191,7 @@ void ParticleEmitter::UpdateParticles(float rdeltat)
     if (!particles)
         return;
 
-    VxVector minv(100000, 100000, 100000), maxv(-100000, -100000, -100000);
+    ParticleBounds bounds;
     g_Min[0] = g_Min[1] = g_Min[2] = g_Min[3] = 1e6f;
     g_Max[0] = g_Max[1] = g_Max[2] = g_Max[3] = -1e6f;
 
@@ -187,30 +240,7 @@ void ParticleEmitter::UpdateParticles(float rdeltat)
             // Calculating new angle
             particle->m_Angle += particle->m_DeltaAngle * deltat;
 
-            if (particle->pos.x < minv.x)
-            {
-                minv.x = particle->pos.x;
-            }
-            if (particle->pos.y < minv.y)
-            {
-                minv.y = particle->pos.y;
-            }
-            if (particle->pos.z < minv.z)
-            {
-                minv.z = particle->pos.z;
-            }
-            if (maxv.x < particle->pos.x)
-            {
-                maxv.x = particle->pos.x;
-            }
-            if (maxv.y < particle->pos.y)
-            {
-                maxv.y = particle->pos.y;
-            }
-            if (maxv.z < particle->pos.z)
-            {
-                maxv.z = particle->pos.z;
-            }
+            bounds.Include(particle->pos);
 
             // CALCULATE THE NEW
             particle->pos += (particle->dir * deltat);
@@ -219,30 +249,7 @@ void ParticleEmitter::UpdateParticles(float rdeltat)
             // BOUNDING BOX UPDATING
             //////////////////////////////
 
-            if (particle->pos.x < minv.x)
-            {
-                minv.x = particle->pos.x;
-            }
-            if (particle->pos.y < minv.y)
-            {
-                minv.y = particle->pos.y;
-            }
-            if (particle->pos.z < minv.z)
-            {
-                minv.z = particle->pos.z;
-            }
-            if (maxv.x < particle->pos.x)
-            {
-                maxv.x = particle->pos.x;
-            }
-            if (maxv.y < particle->pos.y)
-            {
-                maxv.y = particle->pos.y;
-            }
-            if (maxv.z < particle->pos.z)
-            {
-                maxv.z = particle->pos.z;
-            }
+            bounds.Include(particle->pos);
 
             /////////////////////////////
             // EVOLUTIONS MANAGEMENT
@@ -355,7 +362,7 @@ void ParticleEmitter::UpdateParticles(float rdeltat)
         }
     }
 
-    VxBbox bbox(minv, maxv);
+    VxBbox bbox = bounds.Box();
     CK3dEntity *entity = (CK3dEntity *)m_Context->GetObject(m_Entity);
     entity->SetBoundingBox(&bbox);
 
@@ -388,7 +395,7 @@ void ParticleEmitter::UpdateParticles2(float rdeltat)
     if (!particles)
         return;
 
-    VxVector minv(100000, 100000, 100000), maxv(-100000, -100000, -100000);
+    ParticleBounds bounds;
     g_Min[0] = g_Min[1] = g_Min[2] = g_Min[3] = 1e6f;
     g_Max[0] = g_Max[1] = g_Max[2] = g_Max[3] = -1e6f;
 
@@ -434,30 +441,7 @@ void ParticleEmitter::UpdateParticles2(float rdeltat)
             particle->prevpos = particle->pos;
 
             {
-                if (particle->pos.x < minv.x)
-                {
-                    minv.x = particle->pos.x;
-                }
-                if (particle->pos.y < minv.y)
-                {
-                    minv.y = particle->pos.y;
-                }
-                if (particle->pos.z < minv.z)
-                {
-                    minv.z = particle->pos.z;
-                }
-                if (maxv.x < particle->pos.x)
-                {
-                    maxv.x = particle->pos.x;
-                }
-                if (maxv.y < particle->pos.y)
-                {
-                    maxv.y = particle->pos.y;
-                }
-                if (maxv.z < particle->pos.z)
-                {
-                    maxv.z = particle->pos.z;
-                }
+                bounds.Include(particle->pos);
 
                 /////////////////////////////
                 // EVOLUTIONS MANAGEMENT
@@ -570,7 +554,7 @@ void ParticleEmitter::UpdateParticles2(float rdeltat)
         }
     }
 
-    VxBbox bbox(minv, maxv);
+    VxBbox bbox = bounds.Box();
     CK3dEntity *entity = (CK3dEntity *)m_Context->GetObject(m_Entity);
     entity->SetBoundingBox(&bbox);
 
