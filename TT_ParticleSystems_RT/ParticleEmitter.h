@@ -158,6 +158,7 @@ public:
     // how many random numbers a birth draws for the place and the direction.
     short m_PlaceDraws;
     bool m_AgeOnly = false;
+    bool m_FewInputs;
 
 protected:
     // create the particle at its initial position : depends on the emitter type

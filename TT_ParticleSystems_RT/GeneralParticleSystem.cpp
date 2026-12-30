@@ -149,6 +149,17 @@ void ShowParticles(CKBehavior *beh, CKBOOL show)
     }
 }
 
+static CKBOOL HasComputedInput(CKBehavior *beh)
+{
+    for (int i = 0; i < beh->GetInputParameterCount(); ++i)
+    {
+        CKParameter *source = beh->GetInputParameter(i)->GetRealSource();
+        if (source && source->GetOwner() && source->GetOwner()->GetClassID() == CKCID_PARAMETEROPERATION)
+            return TRUE;
+    }
+    return FALSE;
+}
+
 int GeneralParticleSystem(const CKBehaviorContext &behcontext)
 {
     CKBehavior *beh = behcontext.Behavior;
@@ -216,6 +227,7 @@ int GeneralParticleSystem(const CKBehaviorContext &behcontext)
 
                 activity |= ACTIVE;
                 ShowParticles(beh);
+                pe->m_FewInputs = pe->m_PlaceDraws && !HasComputedInput(beh);
             }
             else
             {

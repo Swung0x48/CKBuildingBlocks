@@ -95,6 +95,7 @@ ParticleEmitter::ParticleEmitter(CKContext *ctx, CK_ID entity, const char *name)
     m_DeltaTime = 0.0f;
     m_Active = FALSE;
     m_PlaceDraws = 0;
+    m_FewInputs = FALSE;
 
     InitParticleSystem();
 };
@@ -1620,6 +1621,20 @@ void ParticleEmitter::InitiateDirection(Particle *p)
 
 void ParticleEmitter::ReadInputs(CKBehavior *beh)
 {
+    if (m_FewInputs)
+    {
+        beh->GetInputParameterValue(LIFE, &m_Life);
+        if (m_VariancesFlags & PV_LIFESPAN)
+            beh->GetInputParameterValue(LIFEVARIATION, &m_LifeVariation);
+        beh->GetInputParameterValue(NUMBER, &totalParticles);
+        beh->GetInputParameterValue(EMITION, &emitsPerFrame);
+        if (m_VariancesFlags & PV_EMISSION)
+            beh->GetInputParameterValue(EMITIONVARIATION, &emitsVar);
+        if ((m_EvolutionsFlags & PE_TEXTURE) && (m_VariancesFlags & PV_SPEEDTEXTURE))
+            beh->GetInputParameterValue(TEXTURECOUNT, &m_TextureFrameCount);
+        return;
+    }
+
     beh->GetInputParameterValue(YAWVARIATION, &m_YawVariation);
     beh->GetInputParameterValue(PITCHVARIATION, &m_PitchVariation);
     beh->GetInputParameterValue(SPEED, &m_Speed);
@@ -1956,6 +1971,7 @@ void ParticleEmitter::ReadSettings(CKBehavior *beh)
     beh->GetLocalParameterValue(MESSAGE, &m_MessageType);
 
     ConfigureStorage(*pm, beh->GetPrototypeGuid());
+    m_FewInputs = FALSE;
 }
 
 void ParticleEmitter::SetState(CKRenderContext *dev, CKBOOL gouraud)
