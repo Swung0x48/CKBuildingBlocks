@@ -10,7 +10,6 @@
 #endif
 
 #include "BoundariesManager2.h"
-#include "CKNewObjects.h"
 
 // {secret}
 typedef struct
@@ -270,10 +269,6 @@ protected:
     // Temp for profiling
     int m_TestPerformed;
     int m_TestPassed;
-
-    // What PostLoad has not seen yet
-    CKNewObjects m_NewLocals{CKCID_PARAMETERLOCAL};
-    CKNewObjects m_NewOutputs{CKCID_PARAMETEROUT};
 };
 
 #endif

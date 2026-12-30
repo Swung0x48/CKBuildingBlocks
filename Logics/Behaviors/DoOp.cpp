@@ -6,8 +6,9 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
-#include <string.h>
 #include "DoOp_BackCompatibility.h"
+
+#include <string.h>
 
 CKObjectDeclaration *FillBehaviorDoOperaDecl();
 CKERROR CreateDoOperaProto(CKBehaviorPrototype **);

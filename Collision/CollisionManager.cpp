@@ -694,19 +694,53 @@ CKERROR CollisionManager::OnPostCopy(CKDependenciesContext& iContext)
 CKERROR CollisionManager::PostLoad()
 {
     /// Patch for old enums
-    const auto patch = [](CKObject *object)
+    CK_ID *ids = m_Context->GetObjectsListByClassID(CKCID_PARAMETERLOCAL);
+    int j, idcount = m_Context->GetObjectsCountByClassID(CKCID_PARAMETERLOCAL);
+
+    for (j = 0; j < idcount; ++j)
     {
-        CKParameter *p = static_cast<CKParameter *>(object);
-        const CKGUID type = p->GetGUID();
-        if (type == CKPGUID_OBSTACLEPRECISION || type == CKPGUID_OBSTACLEPRECISIONBEH)
+        CKParameterLocal *pl = (CKParameterLocal *)m_Context->GetObject(ids[j]);
+        if (!pl)
+            continue;
+
+        if (pl->GetGUID() == CKPGUID_OBSTACLEPRECISION)
         {
-            int *value = (int *)p->GetWriteDataPtr();
+            int *value = (int *)pl->GetWriteDataPtr();
             if (*value == 4)
                 *value = 2;
         }
-    };
-    m_NewLocals.Each(m_Context, patch);
-    m_NewOutputs.Each(m_Context, patch);
+
+        if (pl->GetGUID() == CKPGUID_OBSTACLEPRECISIONBEH)
+        {
+            int *value = (int *)pl->GetWriteDataPtr();
+            if (*value == 4)
+                *value = 2;
+        }
+    }
+
+    ids = m_Context->GetObjectsListByClassID(CKCID_PARAMETEROUT);
+    idcount = m_Context->GetObjectsCountByClassID(CKCID_PARAMETEROUT);
+
+    for (j = 0; j < idcount; ++j)
+    {
+        CKParameterLocal *pl = (CKParameterLocal *)m_Context->GetObject(ids[j]);
+        if (!pl)
+            continue;
+
+        if (pl->GetGUID() == CKPGUID_OBSTACLEPRECISION)
+        {
+            int *value = (int *)pl->GetWriteDataPtr();
+            if (*value == 4)
+                *value = 2;
+        }
+
+        if (pl->GetGUID() == CKPGUID_OBSTACLEPRECISIONBEH)
+        {
+            int *value = (int *)pl->GetWriteDataPtr();
+            if (*value == 4)
+                *value = 2;
+        }
+    }
 
     return CK_OK;
 }

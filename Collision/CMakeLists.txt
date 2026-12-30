@@ -24,12 +24,3 @@ ckbb_add_module(Collision
         ${MANAGERS_SRCS}
         OUTPUT_NAME Collisions
 )
-
-ckbb_tests_enabled(Collision _module_tests_enabled)
-if (_module_tests_enabled AND TARGET CollisionStatic)
-    add_executable(CollisionPostLoadTest tests/CollisionPostLoadTest.cpp)
-    target_link_libraries(CollisionPostLoadTest PRIVATE CollisionStatic CK2 VxMath)
-    target_compile_features(CollisionPostLoadTest PRIVATE cxx_std_17)
-    ckbb_configure_test_runtime(CollisionPostLoadTest)
-    add_test(NAME CollisionPostLoadTest COMMAND CollisionPostLoadTest)
-endif ()

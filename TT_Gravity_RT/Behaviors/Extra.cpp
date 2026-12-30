@@ -6,8 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
-#include "VxScalar.h"
-#include "../../X87Kernels/Movement.h"
+#include "../../CheckedMovement.h"
 
 #define TERRATOOLS_GUID CKGUID(0x56495254, 0x4f4f4c53)
 
@@ -146,22 +145,85 @@ struct SmallBall
 const char *indices[] = {"1", "2", "3", "4", "5", "6", "7", "8", "9"};
 static const int kMaxSmallBallCount = sizeof(indices) / sizeof(indices[0]);
 
-static VxScalar Difference(VxScalarContext &arithmetic, float first, float second)
+// The original compares the squared distance before storing it. NaN is within range.
+static bool IsWithinSquare(const MovementContext &math, const VxVector &first, const VxVector &second, float limit)
 {
-    return VxScalarSubtract(arithmetic, VxScalarLoad(arithmetic, first), VxScalarLoad(arithmetic, second));
+#if CKBB_CHECK_MOVEMENT
+    bool result;
+    if (math.TryWithin(first, second, limit, result))
+        return result;
+#endif
+    const VxScalar x = math.Load(second.x) - first.x;
+    const VxScalar y = math.Load(second.y) - first.y;
+    const VxScalar z = math.Load(second.z) - first.z;
+    return !(z * z + y * y + x * x > limit);
 }
 
-// 0x100026C6: the rotation of small ball i while idle.
-static void GetIdleRotation(VxMatrix &rotation, int i, float angle)
+static VxVector AdjustOrbitRadius(const MovementContext &math, const VxVector &pos)
 {
-    static const float axes[6][3] = {{0.0f, 1.0f, 0.0f},   {0.0f, 0.0f, 1.0f},     {1.0f, 0.0f, 0.0f},
-                                     {0.5f, 0.5f, 0.707f}, {0.707f, -0.707f, 0.0f}, {-0.5f, -0.5f, 0.707f}};
-    if (i >= 6) // the original sets no axis from the seventh ball on: the sixth's stays
-        i = 5;
-    const VxVector axis(axes[i][0], axes[i][1], axes[i][2]);
-    // Intel RSQRTSS estimates for the unit and diagonal axes in the original game.
-    const float inverseLength = i < 3 ? 0.999755859375f : 1.000244140625f;
-    Vx3DMatrixFromRotationWithAxisEstimate(rotation, axis, angle, inverseLength);
+#if CKBB_CHECK_MOVEMENT
+    VxVector result;
+    if (math.TryRadius(pos, result))
+        return result;
+#endif
+    const VxScalar x = math.Load(pos.x);
+    const VxScalar y = math.Load(pos.y);
+    const VxScalar z = math.Load(pos.z);
+    const VxScalar length = (z * z + y * y + x * x).SquareRoot();
+    const VxScalarRelation relation = length.Compare(math.Load(2.0f));
+    if (relation == VXSCALAR_EQUAL || relation == VXSCALAR_UNORDERED)
+        return pos;
+
+    // Only X and Y are stored before doubling the unit vector.
+    const VxScalar inverse = 1.0f / length;
+    const VxScalar nx = math.Load((inverse * x).ToFloat());
+    const VxScalar ny = math.Load((y * inverse).ToFloat());
+    const VxScalar nz = inverse * z;
+    return VxVector((nx + nx).ToFloat(), (ny + ny).ToFloat(), (nz + nz).ToFloat());
+}
+
+static float FlyAway(const VxScalar &position, float oldPosition, const VxScalar &distance,
+                     const VxScalar &damping, const VxScalar &force)
+{
+    const VxScalar momentum = (position - oldPosition) * damping;
+    return (momentum + distance * force + position).ToFloat();
+}
+
+static VxVector FlyAwayPosition(const MovementContext &math, const VxVector &pos, const VxVector &oldPos,
+                                const VxVector &center, float damping, float force)
+{
+#if CKBB_CHECK_MOVEMENT
+    VxVector result;
+    if (math.TryFlyAway(pos, oldPos, center, damping, force, result))
+        return result;
+#endif
+    const VxScalar x = math.Load(pos.x);
+    const VxScalar y = math.Load(pos.y);
+    const VxScalar z = math.Load(pos.z);
+    const VxScalar drag = math.Load(damping);
+    const VxScalar push = math.Load(force);
+
+    // Only the X distance remains in the register.
+    const VxScalar dx = x - center.x;
+    const float dy = (y - center.y).ToFloat();
+    const float dz = (z - center.z).ToFloat();
+    return VxVector(FlyAway(x, oldPos.x, dx, drag, push),
+                    FlyAway(y, oldPos.y, math.Load(dy), drag, push),
+                    FlyAway(z, oldPos.z, math.Load(dz), drag, push));
+}
+
+static float FollowBall(const MovementContext &math, float target, float position, float oldPosition,
+                        float force, float time, float damping)
+{
+#if CKBB_CHECK_MOVEMENT
+    float result;
+    if (math.TryFollow(target, position, oldPosition, force, time, damping, result))
+        return result;
+#endif
+    const VxScalar p = math.Load(position);
+    const VxScalar pull = (target - p) * force * time;
+    const VxScalar momentum = (p - oldPosition) * damping;
+    return (pull + momentum + p).ToFloat();
 }
 
 CK3dEntity *GetChildOfTarget(int prefixLength, const char *name, CK3dEntity *target)
@@ -356,12 +418,9 @@ int InitializeExtra(const CKBehaviorContext &behcontext)
     beh->GetInputParameterValue(FORCE, &force);
     beh->GetInputParameterValue(FORCE_WIDTH, &forceWidth);
 
-    // 0x10001C95: every step is stored.
-    VxScalarContext arithmetic;
-    VxScalarInitContext(arithmetic);
-    forceWidth = VxScalarStore(arithmetic, VxScalarDivide(arithmetic, VxScalarLoad(arithmetic, forceWidth),
-                                                          VxScalarLoad(arithmetic, (int32_t)smallBallCount)));
-    force = VxScalarStore(arithmetic, Difference(arithmetic, force, forceWidth));
+    const VxScalarContext math;
+    forceWidth = (math.Load(forceWidth) / smallBallCount).ToFloat();
+    force = (math.Load(force) - forceWidth).ToFloat();
 
     SmallBall *prev = NULL;
     for (int i = 0; i < smallBallCount; ++i)
@@ -393,8 +452,7 @@ int InitializeExtra(const CKBehaviorContext &behcontext)
         VxVector pos;
         ball->GetPosition(&pos);
 
-        force = VxScalarStore(arithmetic, VxScalarAdd(arithmetic, VxScalarLoad(arithmetic, forceWidth),
-                                                      VxScalarLoad(arithmetic, force)));
+        force = (math.Load(forceWidth) + force).ToFloat();
         SmallBall *current = new SmallBall(NULL, ball, pos, force, true);
         if (i == 0)
             smallBalls = current;
@@ -497,8 +555,8 @@ int ExecuteExtraOnIdle(const CKBehaviorContext &behcontext)
     VxVector targetPos;
     target->GetPosition(&targetPos);
 
-    TTMovementStep movement;
-    if (!movement.Within(ballPos, targetPos, activationDistance))
+    const MovementContext math;
+    if (!IsWithinSquare(math, ballPos, targetPos, activationDistance))
     {
         float rotationSpeed;
         beh->GetInputParameterValue(ROTATION_SPEED, &rotationSpeed);
@@ -512,15 +570,25 @@ int ExecuteExtraOnIdle(const CKBehaviorContext &behcontext)
         if (!smallBalls)
             return CKBR_PARAMETERERROR;
 
-        VxVector pos;
-        VxMatrix mat;
+        static const VxVector axes[] = {
+            VxVector(0.0f, 1.0f, 0.0f),
+            VxVector(0.0f, 0.0f, 1.0f),
+            VxVector(1.0f, 0.0f, 0.0f),
+            VxVector(0.5f, 0.5f, 0.707f),
+            VxVector(0.707f, -0.707f, 0.0f),
+            VxVector(-0.5f, -0.5f, 0.707f)
+        };
 
         int i = 0;
-        for (SmallBall *node = smallBalls; node != NULL; node = node->next)
+        for (SmallBall *node = smallBalls; node != NULL; node = node->next, ++i)
         {
+            VxVector pos;
+            VxMatrix mat;
             node->ball->GetPosition(&pos, target);
-            GetIdleRotation(mat, i++, rotationSpeed);
-            const VxVector newPos = movement.Orbit(pos, mat);
+            // All remaining balls keep the sixth rotation axis.
+            Vx3DMatrixFromRotation(mat, axes[i < 6 ? i : 5], rotationSpeed);
+            Vx3DRotateVector(&pos, mat, &pos);
+            const VxVector newPos = AdjustOrbitRadius(math, pos);
             node->ball->SetPosition(&newPos, target);
         }
     }
@@ -622,7 +690,8 @@ int ExecuteExtraOnActivated(const CKBehaviorContext &behcontext)
     if (!smallBalls)
         return CKBR_PARAMETERERROR;
 
-    TTMovementStep movement;
+    const MovementContext math;
+
     VxVector pos;
     for (SmallBall *node = smallBalls; node != NULL; node = node->next)
     {
@@ -631,7 +700,7 @@ int ExecuteExtraOnActivated(const CKBehaviorContext &behcontext)
         node->ball->GetPosition(&pos);
         node->position = pos;
 
-        const VxVector newPos = movement.Flight({pos, oldPos, awayPos, awayDamping, awayForce, 0.0f});
+        const VxVector newPos = FlyAwayPosition(math, pos, oldPos, awayPos, awayDamping, awayForce);
         node->ball->SetPosition(&newPos);
     }
 
@@ -675,7 +744,8 @@ int ExecuteExtraOnHit(const CKBehaviorContext &behcontext)
     float timeValue;
     beh->GetLocalParameterValue(TIME_VALUE, &timeValue);
 
-    TTMovementStep movement;
+    const MovementContext math;
+
     VxVector pos;
     int activatedBallCount = 0;
     int i = 0;
@@ -688,7 +758,7 @@ int ExecuteExtraOnHit(const CKBehaviorContext &behcontext)
 
         float collDistance = 2.0f;
         beh->GetInputParameterValue(EXTRA_POINTS_COLLDISTANCE, &collDistance);
-        if (movement.Within(pos, ballPos, collDistance))
+        if (IsWithinSquare(math, pos, ballPos, collDistance))
         {
             ++activatedBallCount;
             node->flag = false;
@@ -739,7 +809,10 @@ int ExecuteExtraOnHit(const CKBehaviorContext &behcontext)
             VxVector oldPos = node->position;
             node->position = pos;
 
-            const VxVector newPos = movement.Chase({pos, oldPos, ballPos, damping, node->force, timeValue});
+            const VxVector newPos(
+                FollowBall(math, ballPos.x, pos.x, oldPos.x, node->force, timeValue, damping),
+                FollowBall(math, ballPos.y, pos.y, oldPos.y, node->force, timeValue, damping),
+                FollowBall(math, ballPos.z, pos.z, oldPos.z, node->force, timeValue, damping));
             node->ball->SetPosition(&newPos);
         }
     }

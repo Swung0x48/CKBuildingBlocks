@@ -13,6 +13,10 @@ ckbb_add_module(TT_Toolbox_RT
                 ${BEHAVIORS_SRCS}
 )
 
+if (CKBB_X87_KERNELS)
+    set_property(SOURCE Behaviors/SetDynamicPosition.cpp APPEND PROPERTY COMPILE_DEFINITIONS CKBB_X87_KERNELS=1)
+endif ()
+
 ckbb_tests_enabled(TT_Toolbox_RT _module_tests_enabled)
 if (_module_tests_enabled)
     add_executable(TTToolboxTimeTest
@@ -38,4 +42,16 @@ if (_module_tests_enabled)
         endif ()
     endif ()
     add_test(NAME TTToolboxTimeTest COMMAND TTToolboxTimeTest)
+endif ()
+
+if (_module_tests_enabled AND TARGET CK2_3DStatic)
+    add_executable(DynamicPositionTest tests/DynamicPositionTest.cpp Behaviors/SetDynamicPosition.cpp)
+    target_compile_features(DynamicPositionTest PRIVATE cxx_std_17)
+    target_include_directories(DynamicPositionTest PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(DynamicPositionTest PRIVATE CK2_3DStatic)
+    if (COMMAND ckre_copy_runtime_dependencies)
+        ckre_copy_runtime_dependencies(DynamicPositionTest)
+    endif ()
+    add_test(NAME DynamicPositionTest COMMAND DynamicPositionTest)
+    set_tests_properties(DynamicPositionTest PROPERTIES WORKING_DIRECTORY "$<TARGET_FILE_DIR:CK2>")
 endif ()
