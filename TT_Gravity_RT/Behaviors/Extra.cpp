@@ -132,6 +132,19 @@ typedef enum ExtraState
     EXTRA_NONE = -1
 } ExtraState;
 
+#ifdef RECK2_SITE
+// A site runs only with all inputs off. Its operand follows the current buffer
+// through parameter moves and resizes.
+static TTExtra::SmallBalls *GetSmallBalls(CKBehavior *beh)
+{
+    reck2::blocks::BufferLocal local;
+    beh->GetLocalParameterValue(SMALLBALL_LIST, &local);
+    if (local.size != sizeof(TTExtra::SmallBalls))
+        return nullptr;
+    auto *data = static_cast<TTExtra::SmallBalls *>(local.data);
+    return data && data->Valid(local.owner) ? data : nullptr;
+}
+#else
 static TTExtra::SmallBalls *GetSmallBalls(CKBehavior *beh)
 {
     return TTExtra::SmallBalls::Get(beh->GetLocalParameter(SMALLBALL_LIST), beh->GetID());
@@ -449,6 +462,17 @@ int ActivateExtra(const CKBehaviorContext &behcontext)
     return CKBR_OK;
 }
 
+#endif
+
+static ::CKContext *BallContext(CKContext *context)
+{
+#ifdef RECK2_SITE
+    return context->real;
+#else
+    return context;
+#endif
+}
+
 int ExecuteExtraOnIdle(const CKBehaviorContext &behcontext, TTExtra::SmallBalls &smallBalls)
 {
     CKBehavior *beh = behcontext.Behavior;
@@ -488,7 +512,7 @@ int ExecuteExtraOnIdle(const CKBehaviorContext &behcontext, TTExtra::SmallBalls 
         for (int i = 0; i < smallBalls.count; ++i)
         {
             auto &node = smallBalls.items[i];
-            auto *entity = node.Resolve(context);
+            auto *entity = node.Resolve(BallContext(context));
             if (!entity)
                 return CKBR_PARAMETERERROR;
             entity->GetPosition(&pos, target);
@@ -544,7 +568,7 @@ int ExecuteExtraOnIdle(const CKBehaviorContext &behcontext, TTExtra::SmallBalls 
         for (int i = 0; i < smallBalls.count; ++i)
         {
             auto &node = smallBalls.items[i];
-            auto *entity = node.Resolve(context);
+            auto *entity = node.Resolve(BallContext(context));
             if (!entity)
                 return CKBR_PARAMETERERROR;
             entity->GetPosition(&node.position);
@@ -596,7 +620,7 @@ int ExecuteExtraOnActivated(const CKBehaviorContext &behcontext, TTExtra::SmallB
     for (int i = 0; i < smallBalls.count; ++i)
     {
         auto &node = smallBalls.items[i];
-        auto *entity = node.Resolve(behcontext.Context);
+        auto *entity = node.Resolve(BallContext(behcontext.Context));
         if (!entity)
             return CKBR_PARAMETERERROR;
         VxVector oldPos = node.position;
@@ -651,7 +675,7 @@ int ExecuteExtraOnHit(const CKBehaviorContext &behcontext, TTExtra::SmallBalls &
         auto &node = smallBalls.items[i];
         if (!node.flag)
             continue;
-        auto *entity = node.Resolve(context);
+        auto *entity = node.Resolve(BallContext(context));
         if (!entity)
             return CKBR_PARAMETERERROR;
 
@@ -752,6 +776,7 @@ int ExecuteExtra(const CKBehaviorContext &behcontext, TTExtra::SmallBalls &small
     return ret;
 }
 
+#ifndef RECK2_SITE
 int DeactivateExtra(const CKBehaviorContext &behcontext)
 {
     CKBehavior *beh = behcontext.Behavior;
@@ -827,11 +852,21 @@ int DeactivateExtra(const CKBehaviorContext &behcontext)
     return CKBR_OK;
 }
 
+#endif
+
 int Extra(const CKBehaviorContext &behcontext)
 {
     CKBehavior *beh = behcontext.Behavior;
     CKContext *context = behcontext.Context;
 
+#ifdef RECK2_SITE
+    CKBOOL activationStatus = FALSE, initialized = FALSE, exactness;
+    float timeValue;
+    beh->GetLocalParameterValue(INITIALIZED, &initialized);
+    beh->GetLocalParameterValue(ACTIVATION_STATUS, &activationStatus);
+    if (!activationStatus || !initialized)
+        return CKBR_ACTIVATENEXTFRAME;
+#else
     CKBOOL activationStatus = FALSE;
     if (beh->IsInputActive(OFF))
     {
@@ -904,6 +939,7 @@ int Extra(const CKBehaviorContext &behcontext)
             return CKBR_ACTIVATENEXTFRAME;
     }
 
+#endif
     auto *smallBalls = GetSmallBalls(beh);
     if (!smallBalls)
         return CKBR_ACTIVATENEXTFRAME;
@@ -932,6 +968,7 @@ int Extra(const CKBehaviorContext &behcontext)
     return CKBR_ACTIVATENEXTFRAME;
 }
 
+#ifndef RECK2_SITE
 CKERROR ExtraCallBack(const CKBehaviorContext &behcontext)
 {
     CKBehavior *beh = behcontext.Behavior;
@@ -987,3 +1024,4 @@ CKERROR ExtraCallBack(const CKBehaviorContext &behcontext)
 
     return CKBR_OK;
 }
+#endif
