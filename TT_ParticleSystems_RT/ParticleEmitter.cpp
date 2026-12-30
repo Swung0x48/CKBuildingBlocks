@@ -404,7 +404,10 @@ void ParticleEmitter::UpdateParticles(float rdeltat)
 // whether a parent sprite faces the camera. Look it up by ID each time.
 static CK3dEntity *SpriteEmitter(CKContext *context, CK_ID id)
 {
-    auto *entity = context && id ? CK3dEntity::Cast(context->GetObject(id)) : nullptr;
+    auto *manager = context && id ? ParticleManager::GetManager(context) : nullptr;
+    if (!manager || !manager->KeepSpriteBounds())
+        return nullptr;
+    auto *entity = CK3dEntity::Cast(context->GetObject(id));
     auto *parent = entity ? entity->GetParent() : nullptr;
     return parent && CKIsChildClassOf(parent, CKCID_SPRITE3D) ? entity : nullptr;
 }

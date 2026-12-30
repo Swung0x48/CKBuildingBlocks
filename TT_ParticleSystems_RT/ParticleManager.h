@@ -44,14 +44,16 @@ public:
     // Methods
 
     // Configure before loading systems in contexts without rendering.
-    // Independent particles age without movement. The optional compact
-    // mode stores only lifetimes where birth draws can be replayed.
-    // Do not use when inspecting positions or particle bounds.
+    // Independent particles normally age without movement. Compact mode
+    // stores only lifetimes where birth draws can be replayed. When a
+    // sprite's visibility matters, retain motion for its child emitters.
     void SetUnseen(CKBOOL unseen, CKBOOL drawsOnly = FALSE)
     {
         m_Unseen = unseen;
         m_DrawsOnly = unseen && drawsOnly;
     }
+    void SetKeepSpriteBounds(CKBOOL keep) { m_KeepSpriteBounds = keep; }
+    CKBOOL KeepSpriteBounds() const { return m_KeepSpriteBounds; }
     CKBOOL IsUnseen() const { return m_Unseen; }
     CKBOOL IsDrawsOnly() const { return m_DrawsOnly; }
 
@@ -163,6 +165,7 @@ public:
 
     CKBOOL m_Unseen = FALSE; // SetUnseen
     CKBOOL m_DrawsOnly = FALSE;
+    CKBOOL m_KeepSpriteBounds = FALSE;
 
 protected:
     void _InteractorsSetRemoveMesh(int iAttribute, CK_ID iMeshID, CKBOOL iAdd);
