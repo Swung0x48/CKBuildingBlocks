@@ -18,7 +18,7 @@ struct SmallBall
     CK3dEntity *Resolve(CKContext *context) const
     {
         // Only a child entity can initialize this handle. Reusing its ID changes the lifetime.
-        return static_cast<CK3dEntity *>(context->GetObjectByHandle({ball, lifetime}));
+        return static_cast<CK3dEntity *>(context->m_ObjectManager->GetObjectByHandle({ball, lifetime}));
     }
 };
 
