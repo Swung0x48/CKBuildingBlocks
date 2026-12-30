@@ -135,6 +135,36 @@ bool Follow24(const X87Follow &in, VxVector &out)
 
 bool Orbit24(const VxVector &position, const VxMatrix &rotation, VxVector &out)
 {
+#if defined(_M_X64) || (defined(__x86_64__) && !defined(__FMA__))
+    // The three columns are independent. Keep the scalar order within each
+    // column and in the length, including the two additions after the squares.
+    const __m128 px = _mm_set1_ps(position.x), py = _mm_set1_ps(position.y), pz = _mm_set1_ps(position.z);
+    const __m128 rx = _mm_loadu_ps(&rotation[0][0]);
+    const __m128 ry = _mm_loadu_ps(&rotation[1][0]);
+    const __m128 rz = _mm_loadu_ps(&rotation[2][0]);
+    const __m128 x = _mm_mul_ps(px, rx), y = _mm_mul_ps(py, ry), z = _mm_mul_ps(pz, rz);
+    const __m128 n = _mm_add_ps(_mm_add_ps(x, y), z);
+    const __m128 squares = _mm_mul_ps(n, n);
+    float values[4];
+    _mm_storeu_ps(values, squares);
+    const float sum = values[2] + values[1] + values[0];
+    const __m128 r = _mm_set1_ps(1 / std::sqrt(sum));
+    const __m128 h = _mm_mul_ps(r, n);
+    _mm_storeu_ps(values, _mm_add_ps(h, h));
+    out = VxVector(values[0], values[1], values[2]);
+
+    // Fine for the same five products per column. Ignore the fourth lane.
+    const auto fine = [](__m128 p, __m128 a, __m128 b) {
+        const __m128 zero = _mm_setzero_ps();
+        const __m128 normal = _mm_cmpgt_ps(_mm_andnot_ps(_mm_set1_ps(-0.0f), p), _mm_set1_ps(FLT_MIN));
+        const __m128 exactZero = _mm_and_ps(_mm_cmpeq_ps(p, zero), _mm_or_ps(_mm_cmpeq_ps(a, zero), _mm_cmpeq_ps(b, zero)));
+        return _mm_or_ps(normal, exactZero);
+    };
+    const __m128 xy = _mm_and_ps(fine(x, px, rx), fine(y, py, ry));
+    const __m128 length = _mm_and_ps(fine(squares, n, n), fine(h, r, n));
+    const __m128 proved = _mm_and_ps(_mm_and_ps(xy, fine(z, pz, rz)), length);
+    return Finite(sum) && (_mm_movemask_ps(proved) & 7) == 7;
+#else
     float n[3];
     bool proved = true;
     for (int c = 0; c < 3; ++c)
@@ -152,6 +182,7 @@ bool Orbit24(const VxVector &position, const VxMatrix &rotation, VxVector &out)
         out[c] = h + h;
     }
     return proved;
+#endif
 }
 
 bool FlyAway24(const X87Flight &in, VxVector &out)   // the stored difference is the register's
