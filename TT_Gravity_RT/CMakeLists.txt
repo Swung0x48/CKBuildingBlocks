@@ -29,6 +29,12 @@ if (_module_tests_enabled AND TARGET TT_Gravity_RTStatic)
 endif ()
 
 if (_module_tests_enabled AND TARGET TT_Gravity_RTStatic)
+    add_executable(SimpleShadowStateTest tests/SimpleShadowStateTest.cpp)
+    target_link_libraries(SimpleShadowStateTest PRIVATE CK2 VxMath)
+    target_compile_features(SimpleShadowStateTest PRIVATE cxx_std_17)
+    ckbb_configure_test_runtime(SimpleShadowStateTest)
+    add_test(NAME SimpleShadowStateTest COMMAND SimpleShadowStateTest)
+
     add_executable(SkyStateTest tests/SkyStateTest.cpp)
     target_link_libraries(SkyStateTest PRIVATE CK2 VxMath)
     target_compile_features(SkyStateTest PRIVATE cxx_std_17)

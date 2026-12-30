@@ -6,28 +6,15 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "SimpleShadowState.h"
 
 #define TERRATOOLS_GUID CKGUID(0x56495254, 0x4f4f4c53)
-
-#define A_MAX_NUMBER_OF_FLOOR_UNDER_OBJECT 50
 
 CKObjectDeclaration *FillBehaviorTTSimpleShadowDecl();
 CKERROR CreateTTSimpleShadowProto(CKBehaviorPrototype **pproto);
 int TTSimpleShadow(const CKBehaviorContext &behcontext);
 CKERROR TTSimpleShadowCallBack(const CKBehaviorContext &behcontext);
 void TTSimpleShadowRenderCallback(CKRenderContext *dev, void *arg);
-
-////////////////////////
-//   Local Structure
-////////////////////////
-typedef struct
-{
-    CK_ID matID;                                     // material to be projected
-    CK_ID texID;                                     // texture to be associated with the projected material
-    float zoom;                                      // zoom of the soft_shadow
-    CK_ID floor[A_MAX_NUMBER_OF_FLOOR_UNDER_OBJECT]; // floors under the object ...
-    int nb_floors_under;                             // number of floors being under the object...
-} SimpleShadowStruct;
 
 static void A_GetFloors(SimpleShadowStruct *tss, CK3dEntity *ent, CKBehavior *beh, VxVector *pos_rel, VxVector *scale, float maxHeight);
 static void A_Delete_SoftShadow_From_Floors(CK_ID *floor, CKMaterial *cmat, int nb_floors);
@@ -37,22 +24,19 @@ static void A_ResetSimpleShadowData(CKBehavior *beh, CKContext *context)
     if (!beh || !context)
         return;
 
-    SimpleShadowStruct *tss = NULL;
-    beh->GetLocalParameterValue(0, &tss);
+    auto *tss = SimpleShadowStruct::Get(beh->GetLocalParameter(0), beh->GetID());
     if (!tss)
         return;
 
-    CKMaterial *mat = (CKMaterial *)context->GetObject(tss->matID);
+    SimpleShadowStruct old = *tss;
+    *tss = {};
+    CKMaterial *mat = CKMaterial::Cast(context->GetObject(old.matID));
     if (mat)
     {
-        A_Delete_SoftShadow_From_Floors(tss->floor, mat, tss->nb_floors_under);
+        A_Delete_SoftShadow_From_Floors(old.floor, mat, old.nb_floors_under);
         mat->SetTexture0(NULL);
         context->DestroyObject(mat);
     }
-
-    delete tss;
-    tss = NULL;
-    beh->SetLocalParameterValue(0, &tss);
 }
 
 CKObjectDeclaration *FillBehaviorTTSimpleShadowDecl()
@@ -86,7 +70,7 @@ CKERROR CreateTTSimpleShadowProto(CKBehaviorPrototype **pproto)
     proto->DeclareInParameter("Size Scale", CKPGUID_FLOAT, "2.0");
     proto->DeclareInParameter("Maximum Height", CKPGUID_FLOAT, "100.0");
 
-    proto->DeclareLocalParameter("Data", CKPGUID_POINTER, "NULL");
+    proto->DeclareLocalParameter("Data", CKPGUID_VOIDBUF);
 
     proto->SetFlags(CK_BEHAVIORPROTOTYPE_NORMAL);
     proto->SetFunction(TTSimpleShadow);
@@ -96,6 +80,29 @@ CKERROR CreateTTSimpleShadowProto(CKBehaviorPrototype **pproto)
 
     *pproto = proto;
     return CK_OK;
+}
+
+// The material is a separate CK object. A host restoring a scene can recreate it by ID.
+CK_ID GetTTSimpleShadowMaterialID(CKBehavior *beh)
+{
+    auto *data = SimpleShadowStruct::Get(beh->GetLocalParameter(0), beh->GetID());
+    return data ? data->matID : 0;
+}
+
+CKMaterial *CreateTTSimpleShadowMaterial(CKBehavior *beh)
+{
+    CKContext *context = beh->GetCKContext();
+    CKMaterial *mat = (CKMaterial *)context->CreateObject(CKCID_MATERIAL, "TT_SimpleShadow Material",
+                                                          beh->IsDynamic() ? CK_OBJECTCREATION_DYNAMIC : CK_OBJECTCREATION_NONAMECHECK);
+    if (!mat)
+        return nullptr;
+    mat->SetEmissive(VxColor(255, 255, 255));
+    mat->SetDiffuse(VxColor(255, 255, 255, 255));
+    mat->SetSpecular(VxColor(0, 0, 0));
+    mat->SetAmbient(VxColor(0, 0, 0));
+    mat->SetTextureAddressMode(VXTEXTURE_ADDRESSCLAMP);
+    mat->SetTextureBlendMode(VXTEXTUREBLEND_COPY);
+    return mat;
 }
 
 int TTSimpleShadow(const CKBehaviorContext &behcontext)
@@ -125,26 +132,18 @@ int TTSimpleShadow(const CKBehaviorContext &behcontext)
 
         A_ResetSimpleShadowData(beh, context);
 
-        // creation of a CkMaterial
-        CKMaterial *mat = (CKMaterial *)context->CreateObject(CKCID_MATERIAL, "TT_SimpleShadow Material",
-                                                              beh->IsDynamic() ? CK_OBJECTCREATION_DYNAMIC : CK_OBJECTCREATION_NONAMECHECK);
+        if (!beh->GetLocalParameter(0))
+            return CKBR_PARAMETERERROR;
+        CKMaterial *mat = CreateTTSimpleShadowMaterial(beh);
         if (!mat)
             return CKBR_PARAMETERERROR;
-        mat->SetEmissive(VxColor(255, 255, 255));
-        mat->SetDiffuse(VxColor(255, 255, 255, 255));
-        mat->SetSpecular(VxColor(0, 0, 0));
-        mat->SetAmbient(VxColor(0, 0, 0));
-        mat->SetTextureAddressMode(VXTEXTURE_ADDRESSCLAMP);
-        mat->SetTextureBlendMode(VXTEXTUREBLEND_COPY);
 
-        SimpleShadowStruct *tss = new SimpleShadowStruct;
-        tss->matID = CKOBJID(mat);
-        tss->texID = -1;
-        tss->zoom = 2.0f;
-        tss->nb_floors_under = 0;
-        memset(tss->floor, 0, sizeof(tss->floor));
-
-        beh->SetLocalParameterValue(0, &tss);
+        SimpleShadowStruct data{};
+        data.owner = beh->GetID();
+        data.matID = mat->GetID();
+        data.texID = -1;
+        data.zoom = 2.0f;
+        SimpleShadowStruct::Set(beh->GetLocalParameter(0), data);
     }
 
     dev->AddPreRenderCallBack(TTSimpleShadowRenderCallback, beh, TRUE);
@@ -159,6 +158,11 @@ CKERROR TTSimpleShadowCallBack(const CKBehaviorContext &behcontext)
 
     switch (behcontext.CallbackMessage)
     {
+    case CKM_BEHAVIORATTACH:
+    case CKM_BEHAVIORLOAD:
+        // Material and floor IDs belong to the previous scene or the source of a copy.
+        SimpleShadowStruct::Set(beh->GetLocalParameter(0), {});
+        break;
     case CKM_BEHAVIORDELETE:
     case CKM_BEHAVIORDETACH:
     case CKM_BEHAVIORRESET:
@@ -192,12 +196,11 @@ void TTSimpleShadowRenderCallback(CKRenderContext *dev, void *arg)
     if (!entity)
         return;
 
-    SimpleShadowStruct *tss = NULL;
-    beh->GetLocalParameterValue(0, &tss);
+    auto *tss = SimpleShadowStruct::Get(beh->GetLocalParameter(0), beh->GetID());
     if (!tss)
         return;
 
-    CKMaterial *mat = (CKMaterial *)context->GetObject(tss->matID);
+    CKMaterial *mat = CKMaterial::Cast(context->GetObject(tss->matID));
     if (!mat)
         return;
 
@@ -206,18 +209,12 @@ void TTSimpleShadowRenderCallback(CKRenderContext *dev, void *arg)
     //////////////////////////////////////////////////
     int old_nb_floors_under = tss->nb_floors_under;
 
-#if CKVERSION == 0x13022002
-    CKMemoryPool memoryPool1(context, old_nb_floors_under * sizeof(CK_ID));
-    CK_ID *old_floor = (CK_ID *)memoryPool1.Mem();
-#else
-    VxScratch mempool1(old_nb_floors_under * sizeof(CK_ID));
-    CK_ID *old_floor = (CK_ID *)mempool1.Mem();
-#endif
+    CK_ID old_floor[SimpleShadowStruct::MaxFloors];
 
     memcpy(old_floor, tss->floor, old_nb_floors_under * sizeof(CK_ID));
 
     // we get the input texture id
-    CK_ID newtexID;
+    CK_ID newtexID = 0;
     beh->GetInputParameterValue(0, &newtexID);
 
     // if the texture change ( or at start )
@@ -246,16 +243,8 @@ void TTSimpleShadowRenderCallback(CKRenderContext *dev, void *arg)
     //////////////////////////////////////////////////
     //  We get the Floors that ARE under the object
     //////////////////////////////////////////////////
-#if CKVERSION == 0x13022002
-    CKMemoryPool memoryPool2(context, A_MAX_NUMBER_OF_FLOOR_UNDER_OBJECT);
-    CKMemoryPool memoryPool3(context, A_MAX_NUMBER_OF_FLOOR_UNDER_OBJECT);
-    VxVector* pos_rel = (VxVector*)memoryPool2.Mem();
-    VxVector* scale = (VxVector*)memoryPool3.Mem();
-#else
-    VxScratch mempool2(A_MAX_NUMBER_OF_FLOOR_UNDER_OBJECT * sizeof(VxVector) * 2);
-    VxVector* pos_rel = (VxVector*)mempool2.Mem();
-    VxVector* scale = pos_rel + A_MAX_NUMBER_OF_FLOOR_UNDER_OBJECT;
-#endif
+    VxVector pos_rel[SimpleShadowStruct::MaxFloors];
+    VxVector scale[SimpleShadowStruct::MaxFloors];
 
     A_GetFloors(tss, entity, beh, pos_rel, scale, maxHeight);
     CK_ID *floor = tss->floor;
@@ -359,8 +348,6 @@ void TTSimpleShadowRenderCallback(CKRenderContext *dev, void *arg)
             }
         }
     }
-
-    beh->SetLocalParameterValue(0, &tss);
 }
 
 /*****************************************************/
@@ -438,7 +425,7 @@ static void A_GetFloors(SimpleShadowStruct *tss, CK3dEntity *ent, CKBehavior *be
             if (under)
             {
                 // ... and just floors that should be UNDER the object
-                if (nbf_under < A_MAX_NUMBER_OF_FLOOR_UNDER_OBJECT)
+                if (nbf_under < SimpleShadowStruct::MaxFloors)
                 {
                     scale_array[nbf_under] = scale;
                     pos_rel[nbf_under] = vPos;
@@ -449,6 +436,8 @@ static void A_GetFloors(SimpleShadowStruct *tss, CK3dEntity *ent, CKBehavior *be
         }
     }
 
+    for (int i = nbf_under; i < tss->nb_floors_under; ++i)
+        tss->floor[i] = 0;
     tss->nb_floors_under = nbf_under;
 }
 
