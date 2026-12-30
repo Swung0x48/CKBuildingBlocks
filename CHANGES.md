@@ -4,6 +4,7 @@
 
 | Change | Use and effect on game results | Upstream status |
 | --- | --- | --- |
+| Unseen particles below a sprite | Keep motion, lifetime and the two endpoints used for the bounding box. The box can change when its parent turns and when a score ball is picked up. Other independent emitters still use the compact lifetime path. | Downstream view support. |
 | Collision and floor parameters | Converting legacy values only on new parameters saves load time. Later loads preserve script edits that a full scan could overwrite. | [#8](https://github.com/doyaGu/CKBuildingBlocks/pull/8) merged, then removed on 2026-12-29. |
 | Particle interactors | When visibility stays the same, skip older systems and preserve their local edits. A toggle still updates all systems. | [#9](https://github.com/doyaGu/CKBuildingBlocks/pull/9) merged, then removed on 2026-12-29. |
 | Mouse picking | Picking is on by default. A headless player can skip the font manager's 2D hit test, leaving no entity under the cursor. | We closed [#10](https://github.com/doyaGu/CKBuildingBlocks/pull/10) on 2026-12-30 because it adds a switch. |

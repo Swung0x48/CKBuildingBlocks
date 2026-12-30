@@ -400,16 +400,35 @@ void ParticleEmitter::UpdateParticles(float rdeltat)
         pm->ManageObjectDeflectors(this, rdeltat);
 }
 
-// The lifetime arithmetic and the list work of UpdateParticles, without the picture.
+// Even an unseen emitter can supply the bounding box used to decide
+// whether a parent sprite faces the camera. Look it up by ID each time.
+static CK3dEntity *SpriteEmitter(CKContext *context, CK_ID id)
+{
+    auto *entity = context && id ? CK3dEntity::Cast(context->GetObject(id)) : nullptr;
+    auto *parent = entity ? entity->GetParent() : nullptr;
+    return parent && CKIsChildClassOf(parent, CKCID_SPRITE3D) ? entity : nullptr;
+}
+
+// Independent particles need no color, texture or angle evolution here.
+// Keep both endpoints, in the same order as UpdateParticles.
 void ParticleEmitter::AgeParticles(float rdeltat)
 {
+    ParticleBounds bounds;
+    CK3dEntity *emitter = SpriteEmitter(m_Context, m_Entity);
     Particle *particle = particles;
     while (particle)
     {
         Particle *next = particle->next;
         if (particle->m_Life > 0)
         {
-            particle->m_Life -= (particle->m_Life < rdeltat) ? particle->m_Life : rdeltat;
+            const float dt = (particle->m_Life < rdeltat) ? particle->m_Life : rdeltat;
+            if (emitter)
+            {
+                bounds.Include(particle->pos);
+                particle->pos += particle->dir * dt;
+                bounds.Include(particle->pos);
+            }
+            particle->m_Life -= dt;
         }
         else
         {
@@ -424,6 +443,11 @@ void ParticleEmitter::AgeParticles(float rdeltat)
             particleCount--;
         }
         particle = next;
+    }
+    if (emitter)
+    {
+        VxBbox box = bounds.Box();
+        emitter->SetBoundingBox(&box);
     }
 }
 
@@ -1710,7 +1734,8 @@ static short PlacementDraws(CKGUID guid)
 void ParticleEmitter::ConfigureStorage(const ParticleManager &manager, CKGUID guid)
 {
     m_AgeOnly = manager.IsUnseen() && !m_InteractorsFlags && !m_DeflectorsFlags;
-    const short draws = m_AgeOnly && manager.IsDrawsOnly() ? PlacementDraws(guid) : 0;
+    const short draws = m_AgeOnly && manager.IsDrawsOnly() && !SpriteEmitter(m_Context, m_Entity)
+                            ? PlacementDraws(guid) : 0;
     if (draws != m_PlaceDraws)
     {
         // Lifetimes and linked particles cannot share a live pool.
