@@ -21,7 +21,7 @@ int main()
         VxSetFPUControlWord(step.control);
         VxMatrix expected;
         TTExtra::GetIdleRotation(expected, step.index, step.angle);
-        if (std::memcmp(&last.Get(step.index, step.angle), &expected, sizeof(expected)) != 0)
+        if (std::memcmp(&last.Get(step.index, step.angle, VxGetFPUControlWord()), &expected, sizeof(expected)) != 0)
             result = 1;
     }
     VxSetFPUControlWord(initial);

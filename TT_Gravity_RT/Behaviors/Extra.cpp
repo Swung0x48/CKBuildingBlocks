@@ -187,7 +187,7 @@ int DestroyExtra(const CKBehaviorContext &behcontext)
 
         for (int i = 0; i < smallBalls->count; ++i)
         {
-            auto *entity = CK3dEntity::Cast(context->GetObject(smallBalls->items[i].ball));
+            auto *entity = smallBalls->items[i].Resolve(context);
             if (!entity)
                 continue;
             CK3dEntity *child = entity->GetChild(0);
@@ -369,7 +369,9 @@ int InitializeExtra(const CKBehaviorContext &behcontext)
         force = VxScalarStore(arithmetic, VxScalarAdd(arithmetic, VxScalarLoad(arithmetic, forceWidth),
                                                       VxScalarLoad(arithmetic, force)));
         auto &item = balls.items[i];
-        item.ball = ball->GetID();
+        const CKObjectHandle handle = context->GetObjectHandle(ball->GetID());
+        item.ball = handle.Id;
+        item.lifetime = handle.Lifetime;
         item.position = pos;
         item.force = force;
         item.flag = TRUE;
@@ -418,7 +420,7 @@ int ActivateExtra(const CKBehaviorContext &behcontext)
 
     for (int i = 0; i < smallBalls->count; ++i)
     {
-        auto *entity = CK3dEntity::Cast(context->GetObject(smallBalls->items[i].ball));
+        auto *entity = smallBalls->items[i].Resolve(context);
         if (!entity)
             return CKBR_PARAMETERERROR;
         CK3dEntity *child = entity->GetChild(0);
@@ -479,17 +481,18 @@ int ExecuteExtraOnIdle(const CKBehaviorContext &behcontext, TTExtra::SmallBalls 
         float timeValue;
         beh->GetLocalParameterValue(TIME_VALUE, &timeValue);
         rotationSpeed *= timeValue;
+        const XWORD control = VxGetFPUControlWord();
 
         VxVector pos;
 
         for (int i = 0; i < smallBalls.count; ++i)
         {
             auto &node = smallBalls.items[i];
-            auto *entity = CK3dEntity::Cast(context->GetObject(node.ball));
+            auto *entity = node.Resolve(context);
             if (!entity)
                 return CKBR_PARAMETERERROR;
             entity->GetPosition(&pos, target);
-            const VxMatrix &mat = node.rotation.Get(i, rotationSpeed);
+            const VxMatrix &mat = node.rotation.Get(i, rotationSpeed, control);
             const VxVector newPos = movement.Orbit(pos, mat);
             entity->SetPosition(&newPos, target);
         }
@@ -541,7 +544,7 @@ int ExecuteExtraOnIdle(const CKBehaviorContext &behcontext, TTExtra::SmallBalls 
         for (int i = 0; i < smallBalls.count; ++i)
         {
             auto &node = smallBalls.items[i];
-            auto *entity = CK3dEntity::Cast(context->GetObject(node.ball));
+            auto *entity = node.Resolve(context);
             if (!entity)
                 return CKBR_PARAMETERERROR;
             entity->GetPosition(&node.position);
@@ -593,7 +596,7 @@ int ExecuteExtraOnActivated(const CKBehaviorContext &behcontext, TTExtra::SmallB
     for (int i = 0; i < smallBalls.count; ++i)
     {
         auto &node = smallBalls.items[i];
-        auto *entity = CK3dEntity::Cast(behcontext.Context->GetObject(node.ball));
+        auto *entity = node.Resolve(behcontext.Context);
         if (!entity)
             return CKBR_PARAMETERERROR;
         VxVector oldPos = node.position;
@@ -648,7 +651,7 @@ int ExecuteExtraOnHit(const CKBehaviorContext &behcontext, TTExtra::SmallBalls &
         auto &node = smallBalls.items[i];
         if (!node.flag)
             continue;
-        auto *entity = CK3dEntity::Cast(context->GetObject(node.ball));
+        auto *entity = node.Resolve(context);
         if (!entity)
             return CKBR_PARAMETERERROR;
 
@@ -786,7 +789,7 @@ int DeactivateExtra(const CKBehaviorContext &behcontext)
 
     for (int i = 0; i < smallBalls->count; ++i)
     {
-        auto *entity = CK3dEntity::Cast(context->GetObject(smallBalls->items[i].ball));
+        auto *entity = smallBalls->items[i].Resolve(context);
         if (!entity)
             return CKBR_PARAMETERERROR;
         CK3dEntity *child = entity->GetChild(0);

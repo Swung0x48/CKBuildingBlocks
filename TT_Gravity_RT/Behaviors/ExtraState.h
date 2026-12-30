@@ -7,11 +7,19 @@ namespace TTExtra
 {
 struct SmallBall
 {
+    // Split the handle into fields to keep its alignment padding out of snapshots.
+    CKQWORD lifetime;
     CK_ID ball;
     VxVector position;
     float force;
     CKBOOL flag;
     IdleRotation rotation;
+
+    CK3dEntity *Resolve(CKContext *context) const
+    {
+        // Only a child entity can initialize this handle. Reusing its ID changes the lifetime.
+        return static_cast<CK3dEntity *>(context->GetObjectByHandle({ball, lifetime}));
+    }
 };
 
 struct SmallBalls
@@ -36,17 +44,20 @@ struct SmallBalls
         if (!local || local->GetDataSize() != sizeof(SmallBalls) || local->GetGUID() != CKPGUID_VOIDBUF)
             return nullptr;
         auto *data = static_cast<SmallBalls *>(local->GetWriteDataPtr());
-        if (!data || data->owner != block || data->count <= 0 || data->count > Capacity)
-            return nullptr;
-        return data;
+        return data && data->Valid(block) ? data : nullptr;
+    }
+
+    bool Valid(CK_ID block) const
+    {
+        return owner == block && count > 0 && count <= Capacity;
     }
 };
 
 #if VXMATH_ENABLE_X87_EMULATION
-static_assert(sizeof(IdleRotation) == 76);
+static_assert(sizeof(IdleRotation) == 72);
 #else
 static_assert(sizeof(IdleRotation) == 64);
 #endif
-static_assert(sizeof(SmallBall) == 24 + sizeof(IdleRotation));
+static_assert(sizeof(SmallBall) == 32 + sizeof(IdleRotation));
 static_assert(sizeof(SmallBalls) == 8 + SmallBalls::Capacity * sizeof(SmallBall));
 } // namespace TTExtra

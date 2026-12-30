@@ -23,15 +23,14 @@ inline void GetIdleRotation(VxMatrix &rotation, int i, float angle)
 class IdleRotation
 {
 public:
-    const VxMatrix &Get(int index, float angle)
+    const VxMatrix &Get(int index, float angle, XWORD control)
     {
 #if VXMATH_ENABLE_X87_EMULATION
         XDWORD bits;
         std::memcpy(&bits, &angle, sizeof(bits));
-        const XWORD control = VxGetFPUControlWord();
         if (m_Index == index && m_Angle == bits && m_Control == control)
             return m_Matrix;
-        m_Index = index;
+        m_Index = static_cast<short>(index);
         m_Angle = bits;
         m_Control = control;
 #endif
@@ -42,9 +41,9 @@ public:
 private:
     VxMatrix m_Matrix;
 #if VXMATH_ENABLE_X87_EMULATION
-    int m_Index = -1;
     XDWORD m_Angle = 0;
-    XDWORD m_Control = 0; // full word so the saved matrix cache has no tail padding
+    short m_Index = -1;
+    XWORD m_Control = 0;
 #endif
 };
 } // namespace TTExtra
