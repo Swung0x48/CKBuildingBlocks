@@ -6,7 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
-#include "VxScalar.h"
+#include "../../CheckedMovement.h"
 
 #define TERRATOOLS_GUID CKGUID(0x56495254, 0x4f4f4c53)
 
@@ -146,16 +146,26 @@ const char *indices[] = {"1", "2", "3", "4", "5", "6", "7", "8", "9"};
 static const int kMaxSmallBallCount = sizeof(indices) / sizeof(indices[0]);
 
 // The original compares the squared distance before storing it. NaN is within range.
-static bool IsWithinSquare(const VxScalarContext &math, const VxVector &first, const VxVector &second, float limit)
+static bool IsWithinSquare(const MovementContext &math, const VxVector &first, const VxVector &second, float limit)
 {
+#if CKBB_CHECK_MOVEMENT
+    bool result;
+    if (math.TryWithin(first, second, limit, result))
+        return result;
+#endif
     const VxScalar x = math.Load(second.x) - first.x;
     const VxScalar y = math.Load(second.y) - first.y;
     const VxScalar z = math.Load(second.z) - first.z;
     return !(z * z + y * y + x * x > limit);
 }
 
-static VxVector AdjustOrbitRadius(const VxScalarContext &math, const VxVector &pos)
+static VxVector AdjustOrbitRadius(const MovementContext &math, const VxVector &pos)
 {
+#if CKBB_CHECK_MOVEMENT
+    VxVector result;
+    if (math.TryRadius(pos, result))
+        return result;
+#endif
     const VxScalar x = math.Load(pos.x);
     const VxScalar y = math.Load(pos.y);
     const VxScalar z = math.Load(pos.z);
@@ -179,9 +189,14 @@ static float FlyAway(const VxScalar &position, float oldPosition, const VxScalar
     return (momentum + distance * force + position).ToFloat();
 }
 
-static VxVector FlyAwayPosition(const VxScalarContext &math, const VxVector &pos, const VxVector &oldPos,
+static VxVector FlyAwayPosition(const MovementContext &math, const VxVector &pos, const VxVector &oldPos,
                                 const VxVector &center, float damping, float force)
 {
+#if CKBB_CHECK_MOVEMENT
+    VxVector result;
+    if (math.TryFlyAway(pos, oldPos, center, damping, force, result))
+        return result;
+#endif
     const VxScalar x = math.Load(pos.x);
     const VxScalar y = math.Load(pos.y);
     const VxScalar z = math.Load(pos.z);
@@ -197,9 +212,14 @@ static VxVector FlyAwayPosition(const VxScalarContext &math, const VxVector &pos
                     FlyAway(z, oldPos.z, math.Load(dz), drag, push));
 }
 
-static float FollowBall(const VxScalarContext &math, float target, float position, float oldPosition,
+static float FollowBall(const MovementContext &math, float target, float position, float oldPosition,
                         float force, float time, float damping)
 {
+#if CKBB_CHECK_MOVEMENT
+    float result;
+    if (math.TryFollow(target, position, oldPosition, force, time, damping, result))
+        return result;
+#endif
     const VxScalar p = math.Load(position);
     const VxScalar pull = (target - p) * force * time;
     const VxScalar momentum = (p - oldPosition) * damping;
@@ -535,7 +555,7 @@ int ExecuteExtraOnIdle(const CKBehaviorContext &behcontext)
     VxVector targetPos;
     target->GetPosition(&targetPos);
 
-    const VxScalarContext math;
+    const MovementContext math;
     if (!IsWithinSquare(math, ballPos, targetPos, activationDistance))
     {
         float rotationSpeed;
@@ -670,7 +690,7 @@ int ExecuteExtraOnActivated(const CKBehaviorContext &behcontext)
     if (!smallBalls)
         return CKBR_PARAMETERERROR;
 
-    const VxScalarContext math;
+    const MovementContext math;
 
     VxVector pos;
     for (SmallBall *node = smallBalls; node != NULL; node = node->next)
@@ -724,7 +744,7 @@ int ExecuteExtraOnHit(const CKBehaviorContext &behcontext)
     float timeValue;
     beh->GetLocalParameterValue(TIME_VALUE, &timeValue);
 
-    const VxScalarContext math;
+    const MovementContext math;
 
     VxVector pos;
     int activatedBallCount = 0;

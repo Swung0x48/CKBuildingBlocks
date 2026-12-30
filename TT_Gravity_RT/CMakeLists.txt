@@ -5,6 +5,10 @@ ckbb_add_module(TT_Gravity_RT
         SOURCES TT_Gravity_RT.cpp ${BEHAVIORS_SRCS}
 )
 
+if (CKBB_X87_KERNELS)
+    set_property(SOURCE Behaviors/Extra.cpp APPEND PROPERTY COMPILE_DEFINITIONS CKBB_X87_KERNELS=1)
+endif ()
+
 ckbb_tests_enabled(TT_Gravity_RT _module_tests_enabled)
 if (_module_tests_enabled AND TARGET CK2_3DStatic)
     add_executable(ExtraMotionTest tests/ExtraMotionTest.cpp Behaviors/Extra.cpp)

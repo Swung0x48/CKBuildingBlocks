@@ -7,7 +7,7 @@
 ///////////////////////////////////////////
 #include "CKAll.h"
 #include "ToolboxGuids.h"
-#include "VxScalar.h"
+#include "../../CheckedMovement.h"
 
 CKObjectDeclaration *FillBehaviorSetDynamicPositionDecl();
 CKERROR CreateSetDynamicPositionProto(CKBehaviorPrototype **pproto);
@@ -157,18 +157,30 @@ int SetDynamicPosition(const CKBehaviorContext &behcontext)
     float maxDistance2Target;
     beh->GetInputParameterValue(11, &maxDistance2Target);
 
-    const VxScalarContext math;
-    const VxScalar time = math.Load(behcontext.DeltaTime) * 0.001f;
-    forceX = (time * forceX).ToFloat();
-    forceY = (time * forceY).ToFloat();
-    forceZ = (time * forceZ).ToFloat();
+    const MovementContext math;
+#if CKBB_CHECK_MOVEMENT
+    // Commit all three coordinates together. A later check can still fail.
+    const float dt = behcontext.DeltaTime;
+    VxVector next;
+    if (math.TryDynamic(dt, targetPosition.x, position.x, offsetX, forceX, delta.x, dampingX, next.x) &&
+        math.TryDynamic(dt, targetPosition.y, position.y, offsetY, forceY, delta.y, dampingY, next.y) &&
+        math.TryDynamic(dt, targetPosition.z, position.z, offsetZ, forceZ, delta.z, dampingZ, next.z))
+        targetPosition = next;
+    else
+#endif
+    {
+        const VxScalar time = math.Load(behcontext.DeltaTime) * 0.001f;
+        forceX = (time * forceX).ToFloat();
+        forceY = (time * forceY).ToFloat();
+        forceZ = (time * forceZ).ToFloat();
 
-    targetPosition.x =
-        AdvanceDynamicPosition(math, targetPosition.x, position.x, offsetX, forceX, delta.x, dampingX);
-    targetPosition.y =
-        AdvanceDynamicPosition(math, targetPosition.y, position.y, offsetY, forceY, delta.y, dampingY);
-    targetPosition.z =
-        AdvanceDynamicPosition(math, targetPosition.z, position.z, offsetZ, forceZ, delta.z, dampingZ);
+        targetPosition.x =
+            AdvanceDynamicPosition(math, targetPosition.x, position.x, offsetX, forceX, delta.x, dampingX);
+        targetPosition.y =
+            AdvanceDynamicPosition(math, targetPosition.y, position.y, offsetY, forceY, delta.y, dampingY);
+        targetPosition.z =
+            AdvanceDynamicPosition(math, targetPosition.z, position.z, offsetZ, forceZ, delta.z, dampingZ);
+    }
 
     objectPosition -= targetPosition;
 

@@ -13,6 +13,10 @@ ckbb_add_module(TT_Toolbox_RT
                 ${BEHAVIORS_SRCS}
 )
 
+if (CKBB_X87_KERNELS)
+    set_property(SOURCE Behaviors/SetDynamicPosition.cpp APPEND PROPERTY COMPILE_DEFINITIONS CKBB_X87_KERNELS=1)
+endif ()
+
 ckbb_tests_enabled(TT_Toolbox_RT _module_tests_enabled)
 if (_module_tests_enabled)
     add_executable(TTToolboxTimeTest
