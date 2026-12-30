@@ -1,5 +1,5 @@
 #include "CKAll.h"
-#include "TimeManager.h"
+#include "ToolboxClock.h"
 
 #include <cstdio>
 #include <stdexcept>
@@ -98,7 +98,7 @@ void CheckChrono(CKContext *context) {
 }
 
 void CheckTimerAndGetTime(CKContext *context) {
-    auto *manager = new TimeManager(context);
+    auto *manager = ToolboxClock::Get(context);
     Block timer(context, CreateTimerProto, Timer);
     Block read(context, CreateGetTimeProto, GetTime);
     timer.Tick(312.5f, 100.0f, 0);
@@ -140,6 +140,7 @@ int main() {
         Check(CKCreateContext(&context, nullptr, 0,
                               CK_CONFIG_DISABLEDINPUT | CK_CONFIG_DISABLEDSOUND) == CK_OK,
               "create CK context");
+        new ToolboxClock(context);
         CheckChrono(context);
         CheckTimerAndGetTime(context);
     } catch (const std::exception &error) {

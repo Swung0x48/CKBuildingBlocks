@@ -18,9 +18,37 @@
 #define g_PluginInfo                    g_PluginInfo
 #endif
 
+#include "../SnapshotSupport.h"
+
+#if CKBB_SNAPSHOTS
+namespace {
+class InterfaceState final : public InterfaceManager, public ckbb::Support {
+public:
+    explicit InterfaceState(CKContext* context) : InterfaceManager(context) {}
+
+    CKSTRING Transfer(ckbb::Archive io) override {
+        if (m_CommandHead != m_CommandTail) return "drain the player command queue before saving";
+        if (!m_ArrayList.IsEmpty()) return "pending composition handoff";
+        io.Field(m_ScreenMode, m_Driver, m_TaskSwitchEnabled, m_Rookie, m_WindowActivated);
+        for (auto* g = m_GameInfo; g; g = g->next) {
+            if (!io.Match(true)) return "game list changed";
+            io.Field(g->gameName, g->levelName, g->fileName, g->path, g->regSubkey, g->registryRoot,
+                     g->gameScore, g->levelScore, g->type, g->gameID, g->levelID, g->gameBonus,
+                     g->levelBonus, g->levelReached);
+        }
+        return io.Match(false) ? nullptr : "game list changed";
+    }
+};
+}
+#endif
+
 CKERROR InitInstance(CKContext *context)
 {
+#if CKBB_SNAPSHOTS
+    new InterfaceState(context);
+#else
     new InterfaceManager(context);
+#endif
     return CK_OK;
 }
 

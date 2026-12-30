@@ -15,3 +15,18 @@ struct Effect_ProjMat
     // render callback supplies the projection. Include alignment bytes.
     Effect_ProjMat() { memset(this, 0, sizeof(*this)); }
 };
+
+// The render callbacks retain the local's address. Resolve its entity IDs
+// and write back into the original buffer.
+struct SkyImage
+{
+    int exists; // the local holds a struct
+    float effect;
+    VxMatrix projmat;
+    CK_ID entity;
+    CK_ID orientation;
+    int is_on;
+};
+
+void GetSkyImage(CKBehavior* behavior, SkyImage* out);
+bool SetSkyImage(CKBehavior* behavior, const SkyImage* image);

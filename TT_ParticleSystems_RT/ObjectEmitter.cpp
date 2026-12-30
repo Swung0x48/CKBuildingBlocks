@@ -5,13 +5,12 @@
 void ObjectEmitter::InitiateParticle(Particle *p)
 {
     CK3dEntity *entity = (CK3dEntity *)m_Context->GetObject(m_Entity);
-    if (!entity || !m_Shape)
+    int nbface = m_Shape ? m_Shape->GetFaceCount() : 0;
+    if (!entity || nbface <= 0)
+    {
+        p->pos = p->dir = VxVector(0.0f);
         return;
-
-    // we get a random face
-    int nbface = m_Shape->GetFaceCount();
-    if (nbface <= 0)
-        return;
+    }
     int face = m_Context->Random() % nbface;
 
     VxVector av, bv, cv, fn;

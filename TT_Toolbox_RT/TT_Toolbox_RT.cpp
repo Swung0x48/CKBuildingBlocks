@@ -5,12 +5,7 @@
 #include "TimeManager.h"
 #include "MotorSettings.h"
 
-// Global motor sound settings
-float g_MotorVolume = 1.0f;
-MotorChannelSettings g_MotorChannel1 = {0};
-MotorChannelSettings g_MotorChannel2 = {0};
-MotorChannelSettings g_MotorChannel3 = {0};
-float g_MotorGlobalVolume = 1.0f;
+#include "ToolboxClock.h"
 
 #ifdef CK_LIB
 #define RegisterBehaviorDeclarations    Register_TT_Toolbox_BehaviorDeclarations
@@ -65,7 +60,7 @@ CKERROR ExitInstance(CKContext *context)
 
 CKERROR CreateTimeManager(CKContext *context)
 {
-    new TimeManager(context);
+    new ToolboxClock(context);
 
     return CK_OK;
 }
@@ -80,7 +75,20 @@ CKERROR RemoveTimeManager(CKContext *context)
 
 CKERROR CreateDebugManager(CKContext *context)
 {
+#if CKBB_SNAPSHOTS
+    class DebugState final : public DebugManager, public ckbb::Support {
+    public:
+        explicit DebugState(CKContext* ck) : DebugManager(ck) {}
+        CKSTRING Transfer(ckbb::Archive io) override {
+            if (m_LogFile) return "debug output in progress";
+            io.Field(m_DebugMode, m_LogFileNotOpened);
+            return io.good ? nullptr : "debug switches";
+        }
+    };
+    new DebugState(context);
+#else
     new DebugManager(context);
+#endif
 
     return CK_OK;
 }

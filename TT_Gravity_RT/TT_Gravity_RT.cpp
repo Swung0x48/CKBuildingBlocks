@@ -1,4 +1,38 @@
 #include "CKAll.h"
+#include "../SnapshotLocals.h"
+
+#if CKBB_SNAPSHOTS
+#include "Behaviors/SkyState.h"
+
+namespace {
+int slot(CKBehavior* b) {
+    if (ckbb::Is(b, "TT_TextureSine")) return 0;
+    if (ckbb::Is(b, "TT Sky")) return 3;
+    return -1;
+}
+}
+
+bool ckbb::Locals::GravityOwns(CKParameter* p) {
+    auto* b = ckbb::Owner(p);
+    int at = slot(b);
+    return at >= 0 && b->GetLocalParameter(at) == p;
+}
+
+CKSTRING ckbb::Locals::Gravity(Archive& io) {
+    return ckbb::Blocks(context_, io, [](CKBehavior* b) { return slot(b) >= 0; },
+        [&](CKBehavior* b) {
+            if (ckbb::Is(b, "TT Sky")) {
+                SkyImage sky{};
+                if (io.out) GetSkyImage(b, &sky);
+                if (!io.Read(sky)) return false;
+                if (io.loading && sky.exists && !SetSkyImage(b, &sky)) return false;
+            } else {
+                return ckbb::PlainBuffer(io, b->GetLocalParameter(0));
+            }
+            return io.good;
+        });
+}
+#endif
 
 #ifdef CK_LIB
 #define RegisterBehaviorDeclarations    Register_TT_Gravity_BehaviorDeclarations
@@ -37,7 +71,7 @@ PLUGIN_EXPORT CKPluginInfo *CKGetPluginInfo(int Index)
     g_PluginInfo.m_Extension = "";
     g_PluginInfo.m_Type = CKPLUGIN_BEHAVIOR_DLL;
     g_PluginInfo.m_Version = 0x000001;
-    g_PluginInfo.m_InitInstanceFct = NULL;
+    g_PluginInfo.m_InitInstanceFct = InitInstance;
     g_PluginInfo.m_ExitInstanceFct = NULL;
     g_PluginInfo.m_GUID = CKGUID(0, 0);
     g_PluginInfo.m_Summary = "Gravity Buildingblocks";

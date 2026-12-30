@@ -37,3 +37,6 @@ struct SimpleShadowStruct
 };
 
 static_assert(sizeof(SimpleShadowStruct) == (SimpleShadowStruct::MaxFloors + 5) * 4);
+
+CK_ID GetTTSimpleShadowMaterialID(CKBehavior *beh);
+CKMaterial *CreateTTSimpleShadowMaterial(CKBehavior *beh);

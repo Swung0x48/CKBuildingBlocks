@@ -260,6 +260,13 @@ function(ckbb_configure_version_resource OUT_VAR TARGET_NAME FILE_DESCRIPTION OR
 endfunction()
 
 function(ckbb_add_module TARGET_NAME)
+    # Only the modules with snapshot state need the optional headers.
+    set(snapshot_modules Interface Logics TT_DatabaseManager_RT TT_Gravity_RT
+            TT_InterfaceManager_RT TT_ParticleSystems_RT TT_Toolbox_RT physics_RT)
+    set(snapshot_headers)
+    if (TARGET reCK2::HostAPI AND TARGET_NAME IN_LIST snapshot_modules)
+        set(snapshot_headers $<TARGET_PROPERTY:reCK2::HostAPI,INTERFACE_INCLUDE_DIRECTORIES>)
+    endif ()
     cmake_parse_arguments(MODULE "" "OUTPUT_NAME" "SOURCES;LINKS" ${ARGN})
 
     if (CKBB_BUILD_SHARED)
@@ -282,7 +289,7 @@ function(ckbb_add_module TARGET_NAME)
         endif ()
 
         add_library(${TARGET_NAME} SHARED ${_module_sources})
-        target_include_directories(${TARGET_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+        target_include_directories(${TARGET_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" ${snapshot_headers})
         target_compile_features(${TARGET_NAME} PRIVATE cxx_std_17)
         target_link_libraries(${TARGET_NAME} PRIVATE CK2 VxMath ${MODULE_LINKS})
         set_target_properties(${TARGET_NAME} PROPERTIES
@@ -309,7 +316,7 @@ function(ckbb_add_module TARGET_NAME)
         list(FILTER CKBB_STATIC_SOURCES EXCLUDE REGEX "\\.rc$")
 
         add_library(${TARGET_NAME}Static STATIC ${CKBB_STATIC_SOURCES})
-        target_include_directories(${TARGET_NAME}Static PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+        target_include_directories(${TARGET_NAME}Static PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" ${snapshot_headers})
         target_compile_features(${TARGET_NAME}Static PRIVATE cxx_std_17)
 
         # Prefer static deps if available.

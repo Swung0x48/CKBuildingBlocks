@@ -25,10 +25,33 @@
 
 #define CKPGUID_PUSHBUTTONOPTION CKGUID(0x25064124, 0x1fbe6aae)
 
+#include "../SnapshotSupport.h"
+#if CKBB_SNAPSHOTS
+namespace {
+class FontState final : public CKFontManager, public ckbb::Support {
+public:
+    explicit FontState(CKContext* context) : CKFontManager(context) {}
+    CKBOOL Owns(CKParameter* p) const override {
+        auto* b = ckbb::Owner(p);
+        return ckbb::Is(b, "Text Display") && b->GetLocalParameter(1) == p;
+    }
+    CKSTRING Transfer(ckbb::Archive io) override {
+        return ckbb::Blocks(m_Context, io,
+            [](CKBehavior* b) { return ckbb::Is(b, "Text Display"); },
+            [&](CKBehavior* b) { return ckbb::PlainBuffer(io, b->GetLocalParameter(1)); });
+    }
+};
+}
+#endif
+
 CKERROR InitInstance(CKContext *context)
 {
     // Manager
+#if CKBB_SNAPSHOTS
+    new FontState(context);
+#else
     new CKFontManager(context);
+#endif
 
     CKParameterManager *pm = context->GetParameterManager();
 

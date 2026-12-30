@@ -6,6 +6,7 @@
 /////////////////////////////////
 /////////////////////////////////
 #include "CKAll.h"
+#include "ToolboxClock.h"
 #include "ToolboxGuids.h"
 #include "MotorSettings.h"
 
@@ -94,10 +95,12 @@ int MotorSound(const CKBehaviorContext &behcontext)
     }
 
     // Start/Continue input
+    auto* settings = ToolboxClock::Get(beh->GetCKContext());
+    if (!settings) return CKBR_OWNERERROR;
     beh->ActivateInput(0, FALSE);
     beh->GetLocalParameterValue(0, &firstTime);
     beh->GetInputParameterValue(0, &speed);
-    beh->GetInputParameterValue(4, &g_MotorGlobalVolume);
+    beh->GetInputParameterValue(4, &settings->globalVolume);
 
     CKWaveSound *sound1 = (CKWaveSound *)beh->GetInputParameterObject(1);
     CKWaveSound *sound2 = (CKWaveSound *)beh->GetInputParameterObject(2);
@@ -123,20 +126,20 @@ int MotorSound(const CKBehaviorContext &behcontext)
     }
 
     // Channel 1: Low speed range
-    if (speed >= g_MotorChannel1.vMin && speed < g_MotorChannel1.vMax)
+    if (speed >= settings->channels[0].vMin && speed < settings->channels[0].vMax)
     {
-        pitch1 = MotorLerp(speed, g_MotorChannel1.pitchMax, g_MotorChannel1.pitchMin, g_MotorChannel1.vMax, g_MotorChannel1.vMin);
+        pitch1 = MotorLerp(speed, settings->channels[0].pitchMax, settings->channels[0].pitchMin, settings->channels[0].vMax, settings->channels[0].vMin);
         sound1->SetPitch(pitch1);
 
         // Calculate volume with fade in/out
-        if (speed < g_MotorChannel1.vFadeIn)
-            volume1 = MotorLerp(speed, 0.0f, 1.0f, g_MotorChannel1.vMin, g_MotorChannel1.vFadeIn);
-        else if (speed > g_MotorChannel1.vFadeOut)
-            volume1 = MotorLerp(speed, 0.0f, 1.0f, g_MotorChannel1.vMax, g_MotorChannel1.vFadeOut);
+        if (speed < settings->channels[0].vFadeIn)
+            volume1 = MotorLerp(speed, 0.0f, 1.0f, settings->channels[0].vMin, settings->channels[0].vFadeIn);
+        else if (speed > settings->channels[0].vFadeOut)
+            volume1 = MotorLerp(speed, 0.0f, 1.0f, settings->channels[0].vMax, settings->channels[0].vFadeOut);
         else
             volume1 = 1.0f;
 
-        sound1->SetGain(g_MotorVolume * g_MotorGlobalVolume * volume1);
+        sound1->SetGain(settings->volume * settings->globalVolume * volume1);
         if (!sound1->IsPlaying())
             sound1->Play();
     }
@@ -147,20 +150,20 @@ int MotorSound(const CKBehaviorContext &behcontext)
     }
 
     // Channel 2: Mid speed range
-    if (speed >= g_MotorChannel2.vMin && speed < g_MotorChannel2.vMax)
+    if (speed >= settings->channels[1].vMin && speed < settings->channels[1].vMax)
     {
-        pitch2 = MotorLerp(speed, g_MotorChannel2.pitchMax, g_MotorChannel2.pitchMin, g_MotorChannel2.vMax, g_MotorChannel2.vMin);
+        pitch2 = MotorLerp(speed, settings->channels[1].pitchMax, settings->channels[1].pitchMin, settings->channels[1].vMax, settings->channels[1].vMin);
         sound2->SetPitch(pitch2);
 
         // Calculate volume with fade in/out
-        if (speed < g_MotorChannel2.vFadeIn)
-            volume2 = MotorLerp(speed, 0.0f, 1.0f, g_MotorChannel2.vMin, g_MotorChannel2.vFadeIn);
-        else if (speed > g_MotorChannel2.vFadeOut)
-            volume2 = MotorLerp(speed, 0.0f, 1.0f, g_MotorChannel2.vMax, g_MotorChannel2.vFadeOut);
+        if (speed < settings->channels[1].vFadeIn)
+            volume2 = MotorLerp(speed, 0.0f, 1.0f, settings->channels[1].vMin, settings->channels[1].vFadeIn);
+        else if (speed > settings->channels[1].vFadeOut)
+            volume2 = MotorLerp(speed, 0.0f, 1.0f, settings->channels[1].vMax, settings->channels[1].vFadeOut);
         else
             volume2 = 1.0f;
 
-        sound2->SetGain(g_MotorVolume * g_MotorGlobalVolume * volume2);
+        sound2->SetGain(settings->volume * settings->globalVolume * volume2);
         if (!sound2->IsPlaying())
             sound2->Play();
     }
@@ -171,20 +174,20 @@ int MotorSound(const CKBehaviorContext &behcontext)
     }
 
     // Channel 3: High speed range
-    if (speed >= g_MotorChannel3.vMin && speed < g_MotorChannel3.vMax)
+    if (speed >= settings->channels[2].vMin && speed < settings->channels[2].vMax)
     {
-        pitch3 = MotorLerp(speed, g_MotorChannel3.pitchMax, g_MotorChannel3.pitchMin, g_MotorChannel3.vMax, g_MotorChannel3.vMin);
+        pitch3 = MotorLerp(speed, settings->channels[2].pitchMax, settings->channels[2].pitchMin, settings->channels[2].vMax, settings->channels[2].vMin);
         sound3->SetPitch(pitch3);
 
         // Calculate volume with fade in/out
-        if (speed < g_MotorChannel3.vFadeIn)
-            volume3 = MotorLerp(speed, 0.0f, 1.0f, g_MotorChannel3.vMin, g_MotorChannel3.vFadeIn);
-        else if (speed > g_MotorChannel3.vFadeOut)
-            volume3 = MotorLerp(speed, 0.0f, 1.0f, g_MotorChannel3.vMax, g_MotorChannel3.vFadeOut);
+        if (speed < settings->channels[2].vFadeIn)
+            volume3 = MotorLerp(speed, 0.0f, 1.0f, settings->channels[2].vMin, settings->channels[2].vFadeIn);
+        else if (speed > settings->channels[2].vFadeOut)
+            volume3 = MotorLerp(speed, 0.0f, 1.0f, settings->channels[2].vMax, settings->channels[2].vFadeOut);
         else
             volume3 = 1.0f;
 
-        sound3->SetGain(g_MotorVolume * g_MotorGlobalVolume * volume3);
+        sound3->SetGain(settings->volume * settings->globalVolume * volume3);
         if (!sound3->IsPlaying())
             sound3->Play();
     }

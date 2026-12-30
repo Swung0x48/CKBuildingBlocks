@@ -27,6 +27,9 @@ public:
     ParticleManager(CKContext *ctx);
     // Dtor
     ~ParticleManager();
+#if __has_include(<reck2/CKSnapshotManager.h>)
+    class CKSnapshotSupport* GetSnapshotSupport();
+#endif
 
     CKERROR OnCKInit();
     CKERROR PostClearAll() { return OnCKInit(); }

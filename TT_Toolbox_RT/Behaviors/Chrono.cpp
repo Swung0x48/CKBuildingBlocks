@@ -6,6 +6,7 @@
 /////////////////////////////
 /////////////////////////////
 #include "CKAll.h"
+#include "ToolboxClock.h"
 #include "ToolboxGuids.h"
 
 CKObjectDeclaration *FillBehaviorTTChronoDecl();
@@ -49,7 +50,7 @@ CKERROR CreateTTChronoProto(CKBehaviorPrototype **pproto)
     return CK_OK;
 }
 
-static CKBOOL chronoOn = FALSE;
+
 
 int TTChrono(const CKBehaviorContext &behcontext)
 {
@@ -58,11 +59,13 @@ int TTChrono(const CKBehaviorContext &behcontext)
 
     if (beh->IsInputActive(0))
     {
+        auto* settings = ToolboxClock::Get(beh->GetCKContext());
+        if (!settings) return CKBR_OWNERERROR;
         beh->ActivateInput(0, FALSE);
         beh->ActivateOutput(0, TRUE);
-        if (chronoOn)
+        if (settings->chronoOn)
         {
-            chronoOn = FALSE;
+            settings->chronoOn = FALSE;
             return CKBR_ACTIVATENEXTFRAME;
         }
         beh->SetOutputParameterValue(0, &elapsed);
@@ -77,9 +80,11 @@ int TTChrono(const CKBehaviorContext &behcontext)
 
     if (beh->IsInputActive(1))
     {
+        auto* settings = ToolboxClock::Get(beh->GetCKContext());
+        if (!settings) return CKBR_OWNERERROR;
         beh->ActivateInput(1, FALSE);
         beh->ActivateOutput(1, TRUE);
-        chronoOn = TRUE;
+        settings->chronoOn = TRUE;
         return CKBR_OK;
     }
 

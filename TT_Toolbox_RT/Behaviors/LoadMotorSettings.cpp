@@ -6,6 +6,7 @@
 ////////////////////////////////////////
 ////////////////////////////////////////
 #include "CKAll.h"
+#include "ToolboxClock.h"
 #include "ToolboxGuids.h"
 #include "MotorSettings.h"
 
@@ -55,6 +56,8 @@ CKERROR CreateLoadMotorSettingsProto(CKBehaviorPrototype **pproto)
 int LoadMotorSettings(const CKBehaviorContext &behcontext)
 {
     CKBehavior *beh = behcontext.Behavior;
+    auto* settings = ToolboxClock::Get(beh->GetCKContext());
+    if (!settings) return CKBR_OWNERERROR;
     CKContext *ctx = behcontext.Context;
 
     beh->ActivateInput(0, FALSE);
@@ -110,10 +113,10 @@ int LoadMotorSettings(const CKBehaviorContext &behcontext)
         fclose(file);
         if (volumeFields == 1 && channel1Fields == 6 && channel2Fields == 6 && channel3Fields == 6)
         {
-            g_MotorVolume = motorVolume;
-            g_MotorChannel1 = channel1;
-            g_MotorChannel2 = channel2;
-            g_MotorChannel3 = channel3;
+            settings->volume = motorVolume;
+            settings->channels[0] = channel1;
+            settings->channels[1] = channel2;
+            settings->channels[2] = channel3;
             beh->ActivateOutput(0, TRUE);
         }
         else

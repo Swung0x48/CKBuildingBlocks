@@ -976,6 +976,50 @@ int PrecedenceOfLastPut(void){
 //______________________________________
 //  Evaluate a Node
 //
+#if __has_include(<reck2/CKSnapshotManager.h>)
+#include "../../SnapshotSupport.h"
+
+// Store expression nodes by value. Re-evaluating an expression here could
+// read inputs, execute operations or consume random numbers.
+bool TransferCalculator(CKBehavior* b, ckbb::Archive& io) {
+    auto* p = b->GetLocalParameter(1);
+    if (!p || p->GetDataSize() != sizeof(Node_Total_Struct)) return false;
+    auto* stack = static_cast<Node_Total_Struct*>(p->GetReadDataPtr(FALSE));
+    if (!stack) return false;
+    int n = stack->nb_node;
+    if (!io.Read(n) || n < 0 || n > int(sizeof(node_stack) / sizeof(Node))) return false;
+    if (io.out && n && !stack->node_stack) return false;
+    if (io.loading) {
+        auto* nodes = n ? new Node[n]{} : nullptr;
+        delete[] stack->node_stack;
+        stack->node_stack = nodes;
+        stack->nb_node = n;
+    }
+    for (int i = 0; i < n; ++i) {
+        Node item{};
+        if (io.out) item = stack->node_stack[i];
+        if (!io.Read(item.type)) return false;
+        switch (item.type) {
+        case OP: io.Read(item.opid); break;
+        case FLOAT_VALUE: io.Read(item.v[0]); break;
+        case VECTOR_VALUE: io.Read(item.v); break;
+        case PARAM_FLOAT_PTR:
+        case PARAM_VECTOR_PTR: {
+            CK_ID id = item.ptr ? static_cast<CKParameterIn*>(item.ptr)->GetID() : 0;
+            if (!io.Read(id)) return false;
+            item.ptr = b->GetCKContext()->GetObject(id);
+            if (id && (!item.ptr || static_cast<CKObject*>(item.ptr)->GetClassID() != CKCID_PARAMETERIN))
+                return false;
+            break;
+        }
+        default: return false;
+        }
+        if (io.loading) stack->node_stack[i] = item;
+    }
+    return io.good;
+}
+#endif
+
 int EvalNode( float *val, int *type ){
   
   Node *cnode = &current_node_stack[ --node_sptr ]; // current node

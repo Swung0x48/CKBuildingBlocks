@@ -668,6 +668,8 @@ void ParticleEmitter::UpdateParticles2(float rdeltat)
     entity->GetPosition(&((WaveEmitter *)this)->m_Position);
 }
 
+// Tunnel forces can read weight without gravity. Previous position is
+// observable before the first update, even on a recycled slot.
 void ParticleEmitter::AddParticles()
 {
     // emits particles for this frame
@@ -695,6 +697,7 @@ void ParticleEmitter::AddParticles()
         {
             Particle *p = m_Pool;
             m_Pool = m_Pool->next;
+            p->prevpos = VxVector(0.0f);
 
             if (particles != NULL)
                 particles->prev = p;
@@ -938,6 +941,8 @@ void ParticleEmitter::AddParticles()
                     p->m_Weight = m_Weight;
                 }
             }
+            else
+                p->m_Weight = 0;
 
             // Time Management
             p->m_DeltaTime = 0.01f;
@@ -1070,6 +1075,7 @@ void ParticleEmitter::AddParticles2()
                 {
                     Particle *p = m_Pool;
                     m_Pool = m_Pool->next;
+                    p->prevpos = VxVector(0.0f);
 
                     if (particles != NULL)
                         particles->prev = p;
@@ -1313,6 +1319,8 @@ void ParticleEmitter::AddParticles2()
                             p->m_Weight = m_Weight;
                         }
                     }
+                    else
+                        p->m_Weight = 0;
 
                     // Time Management
                     p->m_DeltaTime = 0.01f;
@@ -1537,6 +1545,7 @@ void ParticleEmitter::AddParticles3()
                 }
                 break;
             default:
+                if (m_RenderMode == PR_OBJECT) p->m_GroupIndex = 0;
                 p->m_DeltaFrametime = 0;
                 break;
             }
@@ -1574,6 +1583,8 @@ void ParticleEmitter::AddParticles3()
                     p->m_Weight = m_Weight;
                 }
             }
+            else
+                p->m_Weight = 0;
 
             // Time Management
             p->m_DeltaTime = 0.01f;

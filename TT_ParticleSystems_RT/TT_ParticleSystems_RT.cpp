@@ -2,6 +2,7 @@
 
 #include "GeneralParticleSystem.h"
 #include "ParticleGuids.h"
+#include "ParticleSnapshot.h"
 
 #ifdef CK_LIB
 #define RegisterBehaviorDeclarations    Register_TT_ParticleSystems_BehaviorDeclarations
@@ -22,7 +23,11 @@
 CKERROR InitInstance(CKContext *context)
 {
     // Manager
+#if CKBB_SNAPSHOTS
+    new ParticleState(context);
+#else
     new ParticleManager(context);
+#endif
 
     CKParameterManager *pm = context->GetParameterManager();
 

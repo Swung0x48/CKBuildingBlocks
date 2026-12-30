@@ -603,3 +603,37 @@ int SkyPostRenderCallback(CKRenderContext *dev, CKRenderObject *obj, void *arg)
 
     return 0;
 }
+
+void GetSkyImage(CKBehavior *beh, SkyImage *out)
+{
+    memset(out, 0, sizeof(*out));
+    CKParameter *p = beh->GetLocalParameter(SKY_AROUND);
+    if (!p || p->GetDataSize() != (int)sizeof(Effect_ProjMat))
+        return;
+    const Effect_ProjMat *efp = (const Effect_ProjMat *)p->GetReadDataPtr(FALSE);
+    if (!efp)
+        return;
+    out->exists = 1;
+    out->effect = efp->effect;
+    out->projmat = efp->projmat;
+    out->entity = efp->entity ? efp->entity->GetID() : 0;
+    out->orientation = efp->orientation ? efp->orientation->GetID() : 0;
+    out->is_on = efp->is_on;
+}
+
+bool SetSkyImage(CKBehavior *beh, const SkyImage *in)
+{
+    CKParameter *p = beh->GetLocalParameter(SKY_AROUND);
+    if (!in->exists || !p || p->GetDataSize() != (int)sizeof(Effect_ProjMat))
+        return false;
+    Effect_ProjMat *efp = (Effect_ProjMat *)p->GetWriteDataPtr();
+    if (!efp)
+        return false;
+    CKContext *ctx = beh->GetCKContext();
+    efp->effect = in->effect;
+    efp->projmat = in->projmat;
+    efp->entity = (CK3dEntity *)ctx->GetObject(in->entity);
+    efp->orientation = (CK3dEntity *)ctx->GetObject(in->orientation);
+    efp->is_on = in->is_on;
+    return (efp->entity != NULL) == (in->entity != 0) && (efp->orientation != NULL) == (in->orientation != 0);
+}

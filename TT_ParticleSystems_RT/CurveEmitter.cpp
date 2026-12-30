@@ -4,7 +4,8 @@
 
 void CurveEmitter::InitiateParticle(Particle *p)
 {
-    m_Curve->GetPos(m_Context->Random() * INV_RAND, &(p->pos));
+    if (m_Curve->GetPos(m_Context->Random() * INV_RAND, &p->pos) != CK_OK)
+        p->pos = VxVector(0.0f);
 }
 
 void CurveEmitter::InitiateDirection(Particle *p)

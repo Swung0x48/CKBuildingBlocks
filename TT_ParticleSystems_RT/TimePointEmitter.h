@@ -15,7 +15,7 @@ public:
     }
 
     VxVector m_Position;
-    float m_EmissionDelay;
+    float m_EmissionDelay = 0.0f;
     float m_Time;
 
     void ReadInputs(CKBehavior *beh);
