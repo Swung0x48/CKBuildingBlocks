@@ -19,8 +19,7 @@ inline void GetIdleRotation(VxMatrix &rotation, int i, float angle)
     Vx3DMatrixFromRotationWithAxisEstimate(rotation, axis, angle, inverseLength);
 }
 
-// Each linked ball keeps its last idle matrix. A removal can change the
-// axis of every following ball. Compare angle bits to distinguish signed zero.
+// Each ball keeps its last idle matrix. Compare angle bits to distinguish signed zero.
 class IdleRotation
 {
 public:
@@ -45,7 +44,7 @@ private:
 #if VXMATH_ENABLE_X87_EMULATION
     int m_Index = -1;
     XDWORD m_Angle = 0;
-    XWORD m_Control = 0;
+    XDWORD m_Control = 0; // full word so the saved matrix cache has no tail padding
 #endif
 };
 } // namespace TTExtra

@@ -7,7 +7,7 @@
 /////////////////////////////////////////////////////
 #include "CKAll.h"
 #include "VxScalar.h"
-#include "ExtraRotation.h"
+#include "ExtraState.h"
 #include "../../X87Kernels/Movement.h"
 
 #define TERRATOOLS_GUID CKGUID(0x56495254, 0x4f4f4c53)
@@ -63,7 +63,7 @@ CKERROR CreateExtraProto(CKBehaviorPrototype **pproto)
     proto->DeclareOutParameter("Current Hits", CKPGUID_INT, "0");
 
     proto->DeclareLocalParameter("Activationstatus", CKPGUID_BOOL, "FALSE");
-    proto->DeclareLocalParameter("Smallballlist", CKPGUID_POINTER);
+    proto->DeclareLocalParameter("Smallballlist", CKPGUID_VOIDBUF);
     proto->DeclareLocalParameter("Shadowobject", CKPGUID_3DENTITY);
     proto->DeclareLocalParameter("Centerobject", CKPGUID_3DENTITY);
     proto->DeclareLocalParameter("Status", CKPGUID_INT, "-1");
@@ -132,21 +132,13 @@ typedef enum ExtraState
     EXTRA_NONE = -1
 } ExtraState;
 
-struct SmallBall
+static TTExtra::SmallBalls *GetSmallBalls(CKBehavior *beh)
 {
-    SmallBall *next;
-    CK3dEntity *ball;
-    VxVector position;
-    float force;
-    bool flag;
-    TTExtra::IdleRotation rotation;
-
-    SmallBall(SmallBall *n, CK3dEntity *b, const VxVector &pos, float f, bool init)
-        : next(n), ball(b), position(pos), force(f), flag(init) {}
-};
+    return TTExtra::SmallBalls::Get(beh->GetLocalParameter(SMALLBALL_LIST), beh->GetID());
+}
 
 const char *indices[] = {"1", "2", "3", "4", "5", "6", "7", "8", "9"};
-static const int kMaxSmallBallCount = sizeof(indices) / sizeof(indices[0]);
+static_assert(sizeof(indices) / sizeof(indices[0]) == TTExtra::SmallBalls::Capacity);
 
 static VxScalar Difference(VxScalarContext &arithmetic, float first, float second)
 {
@@ -186,19 +178,19 @@ int DestroyExtra(const CKBehaviorContext &behcontext)
     CKBehavior *beh = behcontext.Behavior;
     CKContext *context = behcontext.Context;
 
-    SmallBall *smallBalls = NULL;
-    beh->GetLocalParameterValue(SMALLBALL_LIST, &smallBalls);
+    auto *smallBalls = GetSmallBalls(beh);
     if (smallBalls)
     {
         CKScene *scene = context->GetCurrentScene();
         if (!scene)
             return CKBR_PARAMETERERROR;
 
-        SmallBall *cur = smallBalls;
-        SmallBall *next = NULL;
-        do
+        for (int i = 0; i < smallBalls->count; ++i)
         {
-            CK3dEntity *child = cur->ball->GetChild(0);
+            auto *entity = CK3dEntity::Cast(context->GetObject(smallBalls->items[i].ball));
+            if (!entity)
+                continue;
+            CK3dEntity *child = entity->GetChild(0);
             if (child)
             {
                 CKBehavior *script = child->GetScript(0);
@@ -208,7 +200,7 @@ int DestroyExtra(const CKBehaviorContext &behcontext)
                     context->OutputToConsoleEx("4Script not found %s", child->GetName());
             }
 
-            child = cur->ball->GetChild(0);
+            child = entity->GetChild(0);
             if (child)
             {
                 CKBehavior *script = child->GetScript(0);
@@ -218,15 +210,9 @@ int DestroyExtra(const CKBehaviorContext &behcontext)
                     context->OutputToConsoleEx("5Script not found %s", child->GetName());
             }
 
-            cur->ball->Show();
-
-            next = smallBalls->next;
-            delete smallBalls;
-            cur = next;
-            smallBalls = next;
-        } while (next);
-
-        beh->SetLocalParameterValue(SMALLBALL_LIST, &smallBalls, sizeof(SmallBall *));
+            entity->Show();
+        }
+        TTExtra::SmallBalls::Set(beh->GetLocalParameter(SMALLBALL_LIST), {});
     }
 
     return CKBR_OK;
@@ -260,16 +246,12 @@ int InitializeExtra(const CKBehaviorContext &behcontext)
     ExtraState status;
     beh->GetLocalParameterValue(STATUS, &status);
 
-    SmallBall *smallBalls = NULL;
-    beh->GetLocalParameterValue(SMALLBALL_LIST, &smallBalls);
+    auto *smallBalls = GetSmallBalls(beh);
 
     if (status == EXTRA_NONE)
     {
         if (smallBalls)
-        {
-            smallBalls = NULL;
-            beh->SetLocalParameterValue(SMALLBALL_LIST, &smallBalls, sizeof(SmallBall *));
-        }
+            TTExtra::SmallBalls::Set(beh->GetLocalParameter(SMALLBALL_LIST), {});
     }
     else if (status == EXTRA_ACTIVATED)
     {
@@ -285,8 +267,8 @@ int InitializeExtra(const CKBehaviorContext &behcontext)
     beh->GetInputParameterValue(NUM_SMALLBALLS, &smallBallCount);
     if (smallBallCount <= 0)
         smallBallCount = 1;
-    if (smallBallCount > kMaxSmallBallCount)
-        smallBallCount = kMaxSmallBallCount;
+    if (smallBallCount > TTExtra::SmallBalls::Capacity)
+        smallBallCount = TTExtra::SmallBalls::Capacity;
 
     beh->SetLocalParameterValue(BALL_COUNTER, &smallBallCount);
 
@@ -352,7 +334,9 @@ int InitializeExtra(const CKBehaviorContext &behcontext)
                                                           VxScalarLoad(arithmetic, (int32_t)smallBallCount)));
     force = VxScalarStore(arithmetic, Difference(arithmetic, force, forceWidth));
 
-    SmallBall *prev = NULL;
+    TTExtra::SmallBalls balls{};
+    balls.owner = beh->GetID();
+    balls.count = smallBallCount;
     for (int i = 0; i < smallBallCount; ++i)
     {
         CK3dEntity *ball = GetChildOfTarget(18, indices[i], target);
@@ -384,18 +368,16 @@ int InitializeExtra(const CKBehaviorContext &behcontext)
 
         force = VxScalarStore(arithmetic, VxScalarAdd(arithmetic, VxScalarLoad(arithmetic, forceWidth),
                                                       VxScalarLoad(arithmetic, force)));
-        SmallBall *current = new SmallBall(NULL, ball, pos, force, true);
-        if (i == 0)
-            smallBalls = current;
+        auto &item = balls.items[i];
+        item.ball = ball->GetID();
+        item.position = pos;
+        item.force = force;
+        item.flag = TRUE;
 
         script->Activate(FALSE, FALSE);
-
-        if (prev)
-            prev->next = current;
-        prev = current;
     }
 
-    beh->SetLocalParameterValue(SMALLBALL_LIST, &smallBalls, sizeof(SmallBall *));
+    TTExtra::SmallBalls::Set(beh->GetLocalParameter(SMALLBALL_LIST), balls);
 
     float flyawayTime;
     beh->GetInputParameterValue(FLYAWAY_TIME, &flyawayTime);
@@ -415,8 +397,7 @@ int ActivateExtra(const CKBehaviorContext &behcontext)
     CKBehavior *beh = behcontext.Behavior;
     CKContext *context = behcontext.Context;
 
-    SmallBall *smallBalls = NULL;
-    beh->GetLocalParameterValue(SMALLBALL_LIST, &smallBalls);
+    auto *smallBalls = GetSmallBalls(beh);
     if (!smallBalls)
         return CKBR_PARAMETERERROR;
 
@@ -435,9 +416,12 @@ int ActivateExtra(const CKBehaviorContext &behcontext)
     if (shadowObject && !flyingExtra)
         shadowObject->Show();
 
-    for (SmallBall *node = smallBalls; node != NULL; node = node->next)
+    for (int i = 0; i < smallBalls->count; ++i)
     {
-        CK3dEntity *child = node->ball->GetChild(0);
+        auto *entity = CK3dEntity::Cast(context->GetObject(smallBalls->items[i].ball));
+        if (!entity)
+            return CKBR_PARAMETERERROR;
+        CK3dEntity *child = entity->GetChild(0);
         if (child)
         {
             CKBehavior *script = child->GetScript(0);
@@ -447,9 +431,9 @@ int ActivateExtra(const CKBehaviorContext &behcontext)
                 context->OutputToConsoleEx("8Script not found %s", child->GetName());
         }
 
-        node->ball->Show();
+        entity->Show();
 
-        child = node->ball->GetChild(0);
+        child = entity->GetChild(0);
         if (child)
         {
             CKBehavior *script = child->GetScript(0);
@@ -463,7 +447,7 @@ int ActivateExtra(const CKBehaviorContext &behcontext)
     return CKBR_OK;
 }
 
-int ExecuteExtraOnIdle(const CKBehaviorContext &behcontext)
+int ExecuteExtraOnIdle(const CKBehaviorContext &behcontext, TTExtra::SmallBalls &smallBalls)
 {
     CKBehavior *beh = behcontext.Behavior;
     CKContext *context = behcontext.Context;
@@ -496,20 +480,18 @@ int ExecuteExtraOnIdle(const CKBehaviorContext &behcontext)
         beh->GetLocalParameterValue(TIME_VALUE, &timeValue);
         rotationSpeed *= timeValue;
 
-        SmallBall *smallBalls = NULL;
-        beh->GetLocalParameterValue(SMALLBALL_LIST, &smallBalls);
-        if (!smallBalls)
-            return CKBR_PARAMETERERROR;
-
         VxVector pos;
 
-        int i = 0;
-        for (SmallBall *node = smallBalls; node != NULL; node = node->next)
+        for (int i = 0; i < smallBalls.count; ++i)
         {
-            node->ball->GetPosition(&pos, target);
-            const VxMatrix &mat = node->rotation.Get(i++, rotationSpeed);
+            auto &node = smallBalls.items[i];
+            auto *entity = CK3dEntity::Cast(context->GetObject(node.ball));
+            if (!entity)
+                return CKBR_PARAMETERERROR;
+            entity->GetPosition(&pos, target);
+            const VxMatrix &mat = node.rotation.Get(i, rotationSpeed);
             const VxVector newPos = movement.Orbit(pos, mat);
-            node->ball->SetPosition(&newPos, target);
+            entity->SetPosition(&newPos, target);
         }
     }
     else
@@ -556,13 +538,14 @@ int ExecuteExtraOnIdle(const CKBehaviorContext &behcontext)
             }
         }
 
-        SmallBall *smallBalls = NULL;
-        beh->GetLocalParameterValue(SMALLBALL_LIST, &smallBalls);
-        if (!smallBalls)
-            return CKBR_PARAMETERERROR;
-
-        for (SmallBall *node = smallBalls; node != NULL; node = node->next)
-            node->ball->GetPosition(&node->position);
+        for (int i = 0; i < smallBalls.count; ++i)
+        {
+            auto &node = smallBalls.items[i];
+            auto *entity = CK3dEntity::Cast(context->GetObject(node.ball));
+            if (!entity)
+                return CKBR_PARAMETERERROR;
+            entity->GetPosition(&node.position);
+        }
 
         CKBOOL activated = TRUE;
         beh->SetOutputParameterValue(0, &activated);
@@ -574,7 +557,7 @@ int ExecuteExtraOnIdle(const CKBehaviorContext &behcontext)
     return CKBR_OK;
 }
 
-int ExecuteExtraOnActivated(const CKBehaviorContext &behcontext)
+int ExecuteExtraOnActivated(const CKBehaviorContext &behcontext, TTExtra::SmallBalls &smallBalls)
 {
     CKBehavior *beh = behcontext.Behavior;
 
@@ -605,28 +588,27 @@ int ExecuteExtraOnActivated(const CKBehaviorContext &behcontext)
     beh->GetLocalParameterValue(TIME_VALUE, &timeValue);
     awayForce *= timeValue;
 
-    SmallBall *smallBalls = NULL;
-    beh->GetLocalParameterValue(SMALLBALL_LIST, &smallBalls);
-    if (!smallBalls)
-        return CKBR_PARAMETERERROR;
-
     TTMovementStep movement;
     VxVector pos;
-    for (SmallBall *node = smallBalls; node != NULL; node = node->next)
+    for (int i = 0; i < smallBalls.count; ++i)
     {
-        VxVector oldPos = node->position;
+        auto &node = smallBalls.items[i];
+        auto *entity = CK3dEntity::Cast(behcontext.Context->GetObject(node.ball));
+        if (!entity)
+            return CKBR_PARAMETERERROR;
+        VxVector oldPos = node.position;
 
-        node->ball->GetPosition(&pos);
-        node->position = pos;
+        entity->GetPosition(&pos);
+        node.position = pos;
 
         const VxVector newPos = movement.Flight({pos, oldPos, awayPos, awayDamping, awayForce, 0.0f});
-        node->ball->SetPosition(&newPos);
+        entity->SetPosition(&newPos);
     }
 
     return CKBR_OK;
 }
 
-int ExecuteExtraOnHit(const CKBehaviorContext &behcontext)
+int ExecuteExtraOnHit(const CKBehaviorContext &behcontext, TTExtra::SmallBalls &smallBalls)
 {
     CKBehavior *beh = behcontext.Behavior;
     CKContext *context = behcontext.Context;
@@ -651,11 +633,6 @@ int ExecuteExtraOnHit(const CKBehaviorContext &behcontext)
     float damping;
     beh->GetInputParameterValue(DAMPING, &damping);
 
-    SmallBall *smallBalls = NULL;
-    beh->GetLocalParameterValue(SMALLBALL_LIST, &smallBalls);
-    if (!smallBalls)
-        return CKBR_PARAMETERERROR;
-
     CKScene *scene = context->GetCurrentScene();
     if (!scene)
         return CKBR_PARAMETERERROR;
@@ -666,23 +643,26 @@ int ExecuteExtraOnHit(const CKBehaviorContext &behcontext)
     TTMovementStep movement;
     VxVector pos;
     int activatedBallCount = 0;
-    int i = 0;
-    for (SmallBall *node = smallBalls; node != NULL; node = node->next, ++i)
+    for (int i = 0; i < smallBalls.count; ++i)
     {
-        if (!node->flag)
+        auto &node = smallBalls.items[i];
+        if (!node.flag)
             continue;
+        auto *entity = CK3dEntity::Cast(context->GetObject(node.ball));
+        if (!entity)
+            return CKBR_PARAMETERERROR;
 
-        node->ball->GetPosition(&pos);
+        entity->GetPosition(&pos);
 
         float collDistance = 2.0f;
         beh->GetInputParameterValue(EXTRA_POINTS_COLLDISTANCE, &collDistance);
         if (movement.Within(pos, ballPos, collDistance))
         {
             ++activatedBallCount;
-            node->flag = false;
+            node.flag = FALSE;
             --ballCount;
             beh->SetLocalParameterValue(BALL_COUNTER, &ballCount);
-            CK3dEntity *child = node->ball->GetChild(0);
+            CK3dEntity *child = entity->GetChild(0);
             if (child)
             {
                 CKBehavior *script = child->GetScript(0);
@@ -692,7 +672,7 @@ int ExecuteExtraOnHit(const CKBehaviorContext &behcontext)
                     context->OutputToConsoleEx("17Script not found %s", child->GetName());
             }
 
-            child = node->ball->GetChild(0);
+            child = entity->GetChild(0);
             if (child)
             {
                 CKBehavior *script = child->GetScript(0);
@@ -702,7 +682,7 @@ int ExecuteExtraOnHit(const CKBehaviorContext &behcontext)
                     context->OutputToConsoleEx("18Script not found %s", child->GetName());
             }
 
-            node->ball->Show(CKHIDE);
+            entity->Show(CKHIDE);
 
             CKGroup *hitFrameGroup = (CKGroup *)beh->GetInputParameterObject(HIT_FRAME_GROUP);
             if (hitFrameGroup)
@@ -711,7 +691,7 @@ int ExecuteExtraOnHit(const CKBehaviorContext &behcontext)
                 if (hitFrame)
                 {
                     VxVector position;
-                    node->ball->GetPosition(&position);
+                    entity->GetPosition(&position);
                     hitFrame->SetPosition(&position);
 
                     CKBehavior *script = hitFrame->GetScript(0);
@@ -724,11 +704,11 @@ int ExecuteExtraOnHit(const CKBehaviorContext &behcontext)
         }
         else
         {
-            VxVector oldPos = node->position;
-            node->position = pos;
+            VxVector oldPos = node.position;
+            node.position = pos;
 
-            const VxVector newPos = movement.Chase({pos, oldPos, ballPos, damping, node->force, timeValue});
-            node->ball->SetPosition(&newPos);
+            const VxVector newPos = movement.Chase({pos, oldPos, ballPos, damping, node.force, timeValue});
+            entity->SetPosition(&newPos);
         }
     }
 
@@ -741,7 +721,7 @@ int ExecuteExtraOnHit(const CKBehaviorContext &behcontext)
     return CKBR_OK;
 }
 
-int ExecuteExtra(const CKBehaviorContext &behcontext)
+int ExecuteExtra(const CKBehaviorContext &behcontext, TTExtra::SmallBalls &smallBalls)
 {
     CKBehavior *beh = behcontext.Behavior;
 
@@ -752,13 +732,13 @@ int ExecuteExtra(const CKBehaviorContext &behcontext)
     switch (status)
     {
     case EXTRA_IDLE:
-        ret = ExecuteExtraOnIdle(behcontext);
+        ret = ExecuteExtraOnIdle(behcontext, smallBalls);
         break;
     case EXTRA_ACTIVATED:
-        ret = ExecuteExtraOnActivated(behcontext);
+        ret = ExecuteExtraOnActivated(behcontext, smallBalls);
         break;
     case EXTRA_HIT:
-        ret = ExecuteExtraOnHit(behcontext);
+        ret = ExecuteExtraOnHit(behcontext, smallBalls);
         break;
     default:
         break;
@@ -774,8 +754,7 @@ int DeactivateExtra(const CKBehaviorContext &behcontext)
     CKBehavior *beh = behcontext.Behavior;
     CKContext *context = behcontext.Context;
 
-    SmallBall *smallBalls = NULL;
-    beh->GetLocalParameterValue(SMALLBALL_LIST, &smallBalls);
+    auto *smallBalls = GetSmallBalls(beh);
     if (!smallBalls)
         return CKBR_PARAMETERERROR;
 
@@ -805,9 +784,12 @@ int DeactivateExtra(const CKBehaviorContext &behcontext)
     if (shadowObject && !flyingExtra)
         shadowObject->Show(CKHIDE);
 
-    for (SmallBall *node = smallBalls; node != NULL; node = node->next)
+    for (int i = 0; i < smallBalls->count; ++i)
     {
-        CK3dEntity *child = node->ball->GetChild(0);
+        auto *entity = CK3dEntity::Cast(context->GetObject(smallBalls->items[i].ball));
+        if (!entity)
+            return CKBR_PARAMETERERROR;
+        CK3dEntity *child = entity->GetChild(0);
         if (child)
         {
             CKBehavior *script = child->GetScript(0);
@@ -817,9 +799,9 @@ int DeactivateExtra(const CKBehaviorContext &behcontext)
                 context->OutputToConsoleEx("11Script not found %s", child->GetName());
         }
 
-        node->ball->Show(CKHIDE);
+        entity->Show(CKHIDE);
 
-        child = node->ball->GetChild(0);
+        child = entity->GetChild(0);
         if (child)
         {
             CKBehavior *script = child->GetScript(0);
@@ -866,7 +848,7 @@ int Extra(const CKBehaviorContext &behcontext)
     if (beh->IsInputActive(ON))
     {
         beh->ActivateInput(ON, FALSE);
-        if (!initialized)
+        if (!initialized || !GetSmallBalls(beh))
         {
             context->OutputToConsole("Extra isn't initialized yet, this could slow all down.", FALSE);
             if (InitializeExtra(behcontext) != CKBR_OK)
@@ -874,7 +856,6 @@ int Extra(const CKBehaviorContext &behcontext)
                 context->OutputToConsole("Couldn't initialize the Extra.");
                 return CKBR_PARAMETERERROR;
             }
-            initialized = TRUE;
         }
 
         activationStatus = TRUE;
@@ -901,7 +882,7 @@ int Extra(const CKBehaviorContext &behcontext)
         if (beh->IsInputActive(INITIALIZE))
         {
             beh->ActivateInput(INITIALIZE, FALSE);
-            if (!initialized)
+            if (!initialized || !GetSmallBalls(beh))
             {
                 if (InitializeExtra(behcontext) != CKBR_OK)
                 {
@@ -920,6 +901,10 @@ int Extra(const CKBehaviorContext &behcontext)
             return CKBR_ACTIVATENEXTFRAME;
     }
 
+    auto *smallBalls = GetSmallBalls(beh);
+    if (!smallBalls)
+        return CKBR_ACTIVATENEXTFRAME;
+
     beh->GetLocalParameterValue(EXACTNESS, &exactness);
     if (exactness)
     {
@@ -935,7 +920,7 @@ int Extra(const CKBehaviorContext &behcontext)
         beh->SetLocalParameterValue(NEXT_CHECK, &nextCheck);
     }
 
-    if (ExecuteExtra(behcontext) != CKBR_OK)
+    if (ExecuteExtra(behcontext, *smallBalls) != CKBR_OK)
     {
         context->OutputToConsole("Couldn't execute the Extra.");
         return CKBR_PARAMETERERROR;
@@ -964,8 +949,7 @@ CKERROR ExtraCallBack(const CKBehaviorContext &behcontext)
     case CKM_BEHAVIORATTACH:
     case CKM_BEHAVIORLOAD:
     {
-        SmallBall *smallBalls = NULL;
-        beh->SetLocalParameterValue(SMALLBALL_LIST, &smallBalls, sizeof(SmallBall *));
+        TTExtra::SmallBalls::Set(beh->GetLocalParameter(SMALLBALL_LIST), {});
 
         CKBOOL initialized = FALSE;
         beh->SetLocalParameterValue(INITIALIZED, &initialized);
