@@ -1,0 +1,18 @@
+# CKBuildingBlocks for reCK2
+
+`reck2/pending` supports repeated loads and headless replays in reCK2. We compared it with doyaGu/CKBuildingBlocks `sdl` at [`c7b0dbea30be`](https://github.com/doyaGu/CKBuildingBlocks/commit/c7b0dbea30be09adee6f1a3c1f2986eb92b19120) on 2026-12-30. Our understanding is that upstream focuses on matching the original game. We keep extra host options and performance changes here.
+
+| Change | Use and effect on game results | Upstream status |
+| --- | --- | --- |
+| Collision and floor parameters | Converting legacy values only on new parameters saves load time. Later loads preserve script edits that a full scan could overwrite. | [#8](https://github.com/doyaGu/CKBuildingBlocks/pull/8) merged, then removed on 2026-12-29. |
+| Particle interactors | When visibility stays the same, skip older systems and preserve their local edits. A toggle still updates all systems. | [#9](https://github.com/doyaGu/CKBuildingBlocks/pull/9) merged, then removed on 2026-12-29. |
+| Mouse picking | Picking is on by default. A headless player can skip the font manager's 2D hit test, leaving no entity under the cursor. | We closed [#10](https://github.com/doyaGu/CKBuildingBlocks/pull/10) on 2026-12-30 because it adds a switch. |
+| TT Sky | Zero the entire local record, including padding, so snapshots before the first draw are repeatable. Rendering still saves and restores the projection. | [#11](https://github.com/doyaGu/CKBuildingBlocks/pull/11) is under review upstream. |
+| TT Extra | Reuse each idle ball's rotation in x87 mode when its index, angle bits and control word match. This saves work without changing its path. | We closed [#12](https://github.com/doyaGu/CKBuildingBlocks/pull/12) on 2026-12-30 as a performance change. |
+| Unseen particles | Optional modes preserve lifetimes and random draws for independent particles but skip motion and bounds. Compact storage keeps only lifetimes for supported emitters. Full updates remain the default. | We closed [#13](https://github.com/doyaGu/CKBuildingBlocks/pull/13) on 2026-12-30 because it adds host options. |
+| Movement math | `CKBB_X87_KERNELS` lets TT Extra and TT Set Dynamic Position use faster math only when rounding or the comparison is certain. Otherwise they use VxScalar, the default, to preserve movement and pickup timing. | [#14](https://github.com/doyaGu/CKBuildingBlocks/pull/14) is under review upstream. This branch has its first revision. |
+| Visible particles | Track bounds in vector registers to save copying. Ties and unordered comparisons still keep the previous bound. | We closed [#15](https://github.com/doyaGu/CKBuildingBlocks/pull/15) on 2026-12-30 as a performance change. |
+
+## Upstream changes missing here
+
+Upstream restored full scans for parameters and interactors. It uses newer VxScalar expressions in both movement blocks and VxMath axis rotations in TT Extra. It added motion tests and DoOp tests for swapped operands and result sizes, and advanced `physics_RT` from `65042a7` to `4949f07`.
