@@ -2,6 +2,7 @@
 #define PARTICLEMANAGER_H
 
 #include "CKBaseManager.h"
+#include "CKNewObjects.h"
 
 #include "ParticleTools.h"
 
@@ -171,6 +172,8 @@ public:
 
 protected:
     void _InteractorsSetRemoveMesh(int iAttribute, CK_ID iMeshID, CKBOOL iAdd);
+
+    CKNewObjects m_NewBehaviors{CKCID_BEHAVIOR}; // what ShowInteractors has not seen yet
 };
 
 extern ParticleManager TheParticleManager;

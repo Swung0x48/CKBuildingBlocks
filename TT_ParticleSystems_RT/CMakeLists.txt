@@ -53,6 +53,14 @@ ckbb_add_module(TT_ParticleSystems_RT
                 WaveParticleSystem.cpp
 )
 ckbb_tests_enabled(TT_ParticleSystems_RT _module_tests_enabled)
+if (_module_tests_enabled AND TARGET TT_ParticleSystems_RTStatic)
+    add_executable(ParticleInteractorsTest tests/ParticleInteractorsTest.cpp)
+    target_link_libraries(ParticleInteractorsTest PRIVATE TT_ParticleSystems_RTStatic CK2 VxMath)
+    target_compile_features(ParticleInteractorsTest PRIVATE cxx_std_17)
+    ckbb_configure_test_runtime(ParticleInteractorsTest)
+    add_test(NAME ParticleInteractorsTest COMMAND ParticleInteractorsTest)
+endif ()
+
 if (_module_tests_enabled AND TARGET TT_ParticleSystems_RTStatic AND TARGET CK2_3DStatic)
     add_executable(ParticleLifetimeTest tests/ParticleLifetimeTest.cpp)
     target_link_libraries(ParticleLifetimeTest PRIVATE TT_ParticleSystems_RTStatic CK2_3DStatic)
