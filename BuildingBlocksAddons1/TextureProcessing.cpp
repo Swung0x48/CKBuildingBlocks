@@ -37,9 +37,6 @@ int CMDecalBL[3][3] = {0, 0, 1, 0, 0, 0, 0, 0, 0};
 int CMDecalTL[3][3] = {0, 0, 0, 0, 0, 0, 0, 0, 1};
 int CMDecalTR[3][3] = {0, 0, 0, 0, 0, 0, 1, 0, 0};
 
-CKDWORD *g_Buffer = NULL;
-int g_Size = 0;
-
 // The kernels below reproduce the integer MMX/SSE2 paths of the original
 // BuildingBlocksAddons1.dll byte for byte. Pixels are handled as four
 // independent 8-bit lanes (B, G, R, A from the low byte up); alpha is not
@@ -123,15 +120,7 @@ void ConvolveTexture3x3(CKTexture *texture, int kernel[3][3], int scale)
     const int paddedSize = (width + 2) * (height + 2);
     const int dstSize = width * height;
 
-    if (!g_Buffer || paddedSize > g_Size)
-    {
-        if (g_Buffer)
-            delete[] g_Buffer;
-        g_Buffer = new CKDWORD[paddedSize];
-        g_Size = paddedSize;
-    }
-
-    CKDWORD *padded = g_Buffer;
+    CKDWORD *padded = new CKDWORD[paddedSize];
     const int paddedStride = width + 2;
     const int rowBytes = width * static_cast<int>(sizeof(CKDWORD));
 
@@ -153,6 +142,7 @@ void ConvolveTexture3x3(CKTexture *texture, int kernel[3][3], int scale)
     padded[paddedSize - paddedStride] = image[dstSize - width];
 
     ConvolvePaddedPixels3x3(padded, image, width, height, kernelData);
+    delete[] padded;
     texture->ReleaseSurfacePtr();
 }
 
