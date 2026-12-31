@@ -28,6 +28,8 @@ struct Archive {
         return good;
     }
 
+    CKQWORD Version() const { return out ? out->GetBehaviorVersion() : in->GetBehaviorVersion(); }
+
     // Transfer only into temporaries. Check never writes a live object.
     template<class T> bool Read(T& value) {
         static_assert(!std::is_pointer<T>::value, "record a CK ID instead");
@@ -82,37 +84,44 @@ inline bool Is(CKBehavior* b, const CKGUID& prototype) { return Prototype(b) == 
 // The blocks of a support in class-list order, searched for again only after
 // an edit of the behaviors.
 struct BlockList {
-    CKQWORD version = 0;  // CKSnapshotWriter::GetBehaviorVersion of the search, which is never zero
-    std::vector<CK_ID> ids;
+    struct Entry { CK_ID id; CKBehavior* block; };
+    CKQWORD version = 0;  // GetBehaviorVersion of the search, which is never zero
+    std::vector<Entry> blocks;
+
+    // `mine` may ask only what an edit of the behaviors changes. Whether it searched.
+    template<class Mine>
+    bool Find(CKContext* ck, CKQWORD now, Mine mine) {
+        if (now && version == now) return false;
+        blocks.clear();
+        const int n = ck->GetObjectsCountByClassID(CKCID_BEHAVIOR);
+        const CK_ID* ids = ck->GetObjectsListByClassID(CKCID_BEHAVIOR);
+        for (int i = 0; i < n; ++i)
+            if (auto* b = static_cast<CKBehavior*>(ck->GetObject(ids[i])); mine(b)) blocks.push_back({ids[i], b});
+        version = now;
+        return true;
+    }
 };
 
-// `mine` may ask only what an edit of the behaviors changes. `select` can add
-// conditions on values: it is asked at every save.
+// `select` can add conditions on values: it is asked every time.
 template<class Mine, class Select, class Visit>
 CKSTRING Blocks(CKContext* ck, Archive& io, BlockList& list, Mine mine, Select select, Visit visit) {
+    list.Find(ck, io.Version(), mine);
     if (io.out) {
-        if (const CKQWORD version = io.out->GetBehaviorVersion(); list.version != version) {
-            list.ids.clear();
-            const int n = ck->GetObjectsCountByClassID(CKCID_BEHAVIOR);
-            const CK_ID* ids = ck->GetObjectsListByClassID(CKCID_BEHAVIOR);
-            for (int i = 0; i < n; ++i)
-                if (mine(static_cast<CKBehavior*>(ck->GetObject(ids[i])))) list.ids.push_back(ids[i]);
-            list.version = version;
-        }
-        for (CK_ID id : list.ids) {
-            auto* b = static_cast<CKBehavior*>(ck->GetObject(id));
+        for (auto [id, b] : list.blocks) {
             if (!select(b)) continue;
             if (!io.Read(id) || !visit(b)) return "cannot save behavior state";
         }
         CK_ID end = 0;
         io.Read(end);
     } else {
+        auto at = list.blocks.begin();
         for (;;) {
             CK_ID id;
             if (!io.Read(id)) return "short behavior state";
             if (!id) break;
-            auto* b = CKBehavior::Cast(ck->GetObject(id));
-            if (!b || !select(b) || !visit(b)) return "incompatible behavior state";
+            while (at != list.blocks.end() && at->id != id) ++at;
+            if (at == list.blocks.end() || !select(at->block) || !visit(at->block)) return "incompatible behavior state";
+            ++at;
         }
     }
     return io.good ? nullptr : "behavior state exceeds section";
@@ -120,7 +129,7 @@ CKSTRING Blocks(CKContext* ck, Archive& io, BlockList& list, Mine mine, Select s
 
 template<class Mine, class Visit>
 CKSTRING Blocks(CKContext* ck, Archive& io, BlockList& list, Mine mine, Visit visit) {
-    return Blocks(ck, io, list, mine, mine, visit);
+    return Blocks(ck, io, list, mine, [](CKBehavior*) { return true; }, visit);
 }
 
 inline bool PlainBuffer(Archive& io, CKParameter* p) {

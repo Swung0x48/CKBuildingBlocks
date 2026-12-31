@@ -10,27 +10,34 @@ int ckbb::Locals::LogicSlot(const CKGUID& prototype) {
     return prototype == Calculator ? 1 : prototype == Op ? 0 : -1;
 }
 
+// One record for all of them, compared before the first write. A load has nothing to write.
+CKSTRING ckbb::Locals::Operations(Archive& io) {
+    if (!io.loading) {
+        if (operations_.Find(context_, io.Version(), [](CKBehavior* b) { return Is(b, Op); })) {
+            functions_.clear();
+            for (auto& op : operations_.blocks) functions_.push_back(op.block->GetLocalParameter(0));
+        }
+        bindings_.clear();
+        for (size_t i = 0; i < functions_.size(); ++i) {
+            struct { CK_PARAMETEROPERATION function; CKBOOL swap; } now{};
+            auto* local = functions_[i];
+            const int size = local ? local->GetDataSize() : -1;
+            if (size && size != sizeof(now)) return "operation without a binding";
+            if (size) std::memcpy(&now, local->GetReadDataPtr(FALSE), sizeof(now));
+            bindings_.push_back({operations_.blocks[i].id, now.function != nullptr, now.swap});
+        }
+    }
+    size_t n = bindings_.size();
+    if (!io.Read(n) || (io.in && n > io.in->Remaining() / sizeof(Binding))) return "short operation bindings";
+    if (io.in) saved_.resize(n);
+    if (!io.Bytes(io.out ? bindings_.data() : saved_.data(), CKDWORD(n * sizeof(Binding)))) return "short operation bindings";
+    return io.out || io.loading || saved_ == bindings_ ? nullptr : "operation bindings changed";
+}
+
 CKSTRING ckbb::Locals::Logic(Archive& io) {
-    return ckbb::Blocks(context_, io, logic_,
-        [](CKBehavior* b) { return LogicSlot(Prototype(b)) >= 0; },
-        [&](CKBehavior* b) {
-            if (ckbb::Is(b, Calculator)) return TransferCalculator(b, io);
-            // Op binds its function at load or edit. Never install saved code pointers.
-            struct { int size; CKBOOL bound, swap; } now{}, saved;
-            if (!io.loading) {   // Check has compared them before the first write
-                struct Binding { CK_PARAMETEROPERATION function; CKBOOL swap; } binding{};
-                auto* local = b->GetLocalParameter(0);
-                if (!local) return false;
-                now.size = local->GetDataSize();
-                if (now.size && now.size != sizeof(binding)) return false;
-                if (now.size) local->GetValue(&binding, FALSE);
-                now.bound = binding.function != nullptr;
-                now.swap = binding.swap;
-            }
-            saved = now;
-            if (!io.Read(saved)) return false;
-            return io.loading || (saved.size == now.size && saved.bound == now.bound && saved.swap == now.swap);
-        });
+    if (auto error = Operations(io)) return error;
+    return Blocks(context_, io, calculators_, [](CKBehavior* b) { return Is(b, Calculator); },
+        [&](CKBehavior* b) { return TransferCalculator(b, io); });
 }
 #endif
 
