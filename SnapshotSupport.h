@@ -80,24 +80,24 @@ inline CKGUID Prototype(CKBehavior* b) {
 inline bool Is(CKBehavior* b, const CKGUID& prototype) { return Prototype(b) == prototype; }
 
 // The blocks of a support in class-list order, searched for again only after
-// an edit of the scripts.
+// an edit of the behaviors.
 struct BlockList {
-    CKQWORD scripts = 0;  // CKSnapshotWriter::GetScriptVersion of the search, which is never zero
+    CKQWORD version = 0;  // CKSnapshotWriter::GetBehaviorVersion of the search, which is never zero
     std::vector<CK_ID> ids;
 };
 
-// `mine` may ask only what an edit of the scripts changes. `select` can add
+// `mine` may ask only what an edit of the behaviors changes. `select` can add
 // conditions on values: it is asked at every save.
 template<class Mine, class Select, class Visit>
 CKSTRING Blocks(CKContext* ck, Archive& io, BlockList& list, Mine mine, Select select, Visit visit) {
     if (io.out) {
-        if (const CKQWORD scripts = io.out->GetScriptVersion(); list.scripts != scripts) {
+        if (const CKQWORD version = io.out->GetBehaviorVersion(); list.version != version) {
             list.ids.clear();
             const int n = ck->GetObjectsCountByClassID(CKCID_BEHAVIOR);
             const CK_ID* ids = ck->GetObjectsListByClassID(CKCID_BEHAVIOR);
             for (int i = 0; i < n; ++i)
                 if (mine(static_cast<CKBehavior*>(ck->GetObject(ids[i])))) list.ids.push_back(ids[i]);
-            list.scripts = scripts;
+            list.version = version;
         }
         for (CK_ID id : list.ids) {
             auto* b = static_cast<CKBehavior*>(ck->GetObject(id));
