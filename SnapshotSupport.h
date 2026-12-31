@@ -47,9 +47,21 @@ struct Archive {
         }
     }
 
-    template<class T, class... Rest> void Field(T& first, Rest&... rest) {
-        Field(first);
-        Field(rest...);
+    // One transfer for all of them.
+    template<class T, class U, class... Rest> void Field(T& first, U& second, Rest&... rest) {
+        unsigned char bytes[Size<T, U, Rest...>()];
+        if (out) Copy(bytes, true, first, second, rest...);
+        if (Bytes(bytes, sizeof(bytes)) && loading) Copy(bytes, false, first, second, rest...);
+    }
+
+private:
+    template<class T> static constexpr CKDWORD Size() { return sizeof(T); }
+    template<class T, class U, class... Rest> static constexpr CKDWORD Size() { return sizeof(T) + Size<U, Rest...>(); }
+    static void Copy(unsigned char*, bool) {}
+    template<class T, class... Rest> static void Copy(unsigned char* bytes, bool save, T& live, Rest&... rest) {
+        static_assert(!std::is_pointer<T>::value, "record a CK ID instead");
+        std::memcpy(save ? static_cast<void*>(bytes) : &live, save ? static_cast<const void*>(&live) : bytes, sizeof(T));
+        Copy(bytes + sizeof(T), save, rest...);
     }
 };
 
@@ -62,9 +74,10 @@ const CKGUID TextureSine(0x9c1208, 0x3a8d779e);
 
 // Only declared local slots are owned. The script layout stays fixed while
 // a snapshot is valid, so the load side can go straight to the recorded IDs.
-inline bool Is(CKBehavior* b, const CKGUID& prototype) {
-    return b && b->IsUsingFunction() && b->GetPrototypeGuid() == prototype;
+inline CKGUID Prototype(CKBehavior* b) {
+    return b && b->IsUsingFunction() ? b->GetPrototypeGuid() : CKGUID();
 }
+inline bool Is(CKBehavior* b, const CKGUID& prototype) { return Prototype(b) == prototype; }
 
 // The blocks of a support in class-list order, searched for again only after
 // an edit of the scripts.

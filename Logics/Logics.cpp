@@ -6,15 +6,13 @@
 
 #if CKBB_SNAPSHOTS
 bool TransferCalculator(CKBehavior*, ckbb::Archive&);
-bool ckbb::Locals::LogicOwns(CKParameter* p) {
-    auto* b = ckbb::Owner(p);
-    return (ckbb::Is(b, Calculator) && b->GetLocalParameter(1) == p) ||
-           (ckbb::Is(b, Op) && b->GetLocalParameter(0) == p);
+int ckbb::Locals::LogicSlot(const CKGUID& prototype) {
+    return prototype == Calculator ? 1 : prototype == Op ? 0 : -1;
 }
 
 CKSTRING ckbb::Locals::Logic(Archive& io) {
     return ckbb::Blocks(context_, io, logic_,
-        [](CKBehavior* b) { return ckbb::Is(b, Calculator) || ckbb::Is(b, Op); },
+        [](CKBehavior* b) { return LogicSlot(Prototype(b)) >= 0; },
         [&](CKBehavior* b) {
             if (ckbb::Is(b, Calculator)) return TransferCalculator(b, io);
             // Op binds its function at load or edit. Never install saved code pointers.

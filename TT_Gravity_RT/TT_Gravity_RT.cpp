@@ -4,22 +4,12 @@
 #if CKBB_SNAPSHOTS
 #include "Behaviors/SkyState.h"
 
-namespace {
-int slot(CKBehavior* b) {
-    if (ckbb::Is(b, ckbb::TextureSine)) return 0;
-    if (ckbb::Is(b, ckbb::Sky)) return 3;
-    return -1;
-}
-}
-
-bool ckbb::Locals::GravityOwns(CKParameter* p) {
-    auto* b = ckbb::Owner(p);
-    int at = slot(b);
-    return at >= 0 && b->GetLocalParameter(at) == p;
+int ckbb::Locals::GravitySlot(const CKGUID& prototype) {
+    return prototype == TextureSine ? 0 : prototype == Sky ? 3 : -1;
 }
 
 CKSTRING ckbb::Locals::Gravity(Archive& io) {
-    return ckbb::Blocks(context_, io, gravity_, [](CKBehavior* b) { return slot(b) >= 0; },
+    return ckbb::Blocks(context_, io, gravity_, [](CKBehavior* b) { return GravitySlot(Prototype(b)) >= 0; },
         [&](CKBehavior* b) {
             if (ckbb::Is(b, ckbb::Sky)) {
                 SkyImage sky{};

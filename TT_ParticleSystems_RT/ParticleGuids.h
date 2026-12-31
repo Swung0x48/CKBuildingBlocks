@@ -13,6 +13,21 @@
 #define TIMEPOINTSYSTEM_GUID    CKGUID(0x569d2cc2,0x3bcb01b9)
 #define WAVESYSTEM_GUID         CKGUID(0x2da5a18,0x52227285)
 
+inline bool IsParticleSystem(const CKGUID &guid)
+{
+    return (guid == POINTSYSTEM_GUID) ||
+           (guid == PLANARSYSTEM_GUID) ||
+           (guid == CUBICSYSTEM_GUID) ||
+           (guid == LINEARSYSTEM_GUID) ||
+           (guid == DISCSYSTEM_GUID) ||
+           (guid == OBJECTSYSTEM_GUID) ||
+           (guid == CURVESYSTEM_GUID) ||
+           (guid == CYLINDRICALSYSTEM_GUID) ||
+           (guid == SPHERICALSYSTEM_GUID) ||
+           (guid == TIMEPOINTSYSTEM_GUID) ||
+           (guid == WAVESYSTEM_GUID);
+}
+
 // enums guids
 #define CKPGUID_RENDERMODES     CKDEFINEGUID(0x89e77d4,0x2ef077d2)
 #define CKPGUID_LOOPMODE        CKDEFINEGUID(0x63942d15,0x5ac51a7)

@@ -9,14 +9,18 @@ class Locals : public Support {
 public:
     explicit Locals(CKContext* context) : context_(context) {}
     CKBOOL Owns(CKParameter* p) const override {
-        return LogicOwns(p) || GravityOwns(p);
+        auto* b = Owner(p);
+        const CKGUID prototype = Prototype(b);
+        const int logic = LogicSlot(prototype), slot = logic >= 0 ? logic : GravitySlot(prototype);
+        return slot >= 0 && b->GetLocalParameter(slot) == p;
     }
 
 private:
     CKContext* context_;
     BlockList logic_, gravity_;
-    static bool LogicOwns(CKParameter*);
-    static bool GravityOwns(CKParameter*);
+    // The local each module owns in a block of this prototype. -1: none.
+    static int LogicSlot(const CKGUID& prototype);
+    static int GravitySlot(const CKGUID& prototype);
     CKSTRING Logic(Archive&);
     CKSTRING Gravity(Archive&);
 

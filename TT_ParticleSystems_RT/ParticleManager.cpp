@@ -34,17 +34,7 @@ void ParticleManager::ShowInteractors(CKBOOL on)
         {
             CKGUID guid = beh->GetPrototypeGuid();
             // it's a particle system block
-            if ((guid == POINTSYSTEM_GUID) ||
-                (guid == PLANARSYSTEM_GUID) ||
-                (guid == CUBICSYSTEM_GUID) ||
-                (guid == LINEARSYSTEM_GUID) ||
-                (guid == DISCSYSTEM_GUID) ||
-                (guid == OBJECTSYSTEM_GUID) ||
-                (guid == CURVESYSTEM_GUID) ||
-                (guid == CYLINDRICALSYSTEM_GUID) ||
-                (guid == SPHERICALSYSTEM_GUID) ||
-                (guid == TIMEPOINTSYSTEM_GUID) ||
-                (guid == WAVESYSTEM_GUID))
+            if (IsParticleSystem(guid))
             {
                 beh->SetLocalParameterValue(DISPLAYINTERACTORS, &m_ShowInteractors);
             }

@@ -7,11 +7,9 @@
 // The simulation walks the active list, never pool addresses. Rebuild a
 // packed list and a free suffix.
 namespace {
+// By the prototype, since the function can be a substitute.
 bool is_system(CKBehavior* b) {
-    if (!b || !b->IsUsingFunction()) return false;
-    // A block's current function can be a substitute. Check its declaration.
-    auto* proto = CKGetPrototypeFromGuid(b->GetPrototypeGuid());
-    return proto && proto->GetFunction() == GeneralParticleSystem;
+    return b && b->IsUsingFunction() && IsParticleSystem(b->GetPrototypeGuid());
 }
 
 ParticleEmitter* emitter_of(CKBehavior* b) {
