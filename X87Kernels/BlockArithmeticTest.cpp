@@ -48,7 +48,7 @@ int main()
                 return 1;
             }
         }
-        for (float x : {0.0f, -0.0f, 2.0f, F::denorm_min(), F::min(), F::max(), F::infinity(), F::quiet_NaN()})
+        for (float x : {0.0f, -0.0f, 2.0f, F::denorm_min(), (F::min)(), (F::max)(), F::infinity(), F::quiet_NaN()})
         {
             if (!Check(VxVector(x, 0, -0.0f), VxVector(0, 0, 0), x))
             {
