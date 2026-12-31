@@ -378,7 +378,7 @@ void CKFontManager::SortTextList2D()
     if (count < 2)
         return;
 
-    static XArray<CKFontTextSortKey2D> keys;
+    XArray<CKFontTextSortKey2D> keys;
     keys.Resize(count);
 
     for (int i = 0; i < count; ++i)
@@ -410,7 +410,7 @@ void CKFontManager::SortTextList3D(CKRenderContext *dev)
     if (!viewpoint)
         return;
 
-    static XArray<CKFontTextSortKey3D> keys;
+    XArray<CKFontTextSortKey3D> keys;
     keys.Resize(count);
 
     for (int i = 0; i < count; ++i)

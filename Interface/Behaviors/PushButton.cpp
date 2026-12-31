@@ -244,7 +244,7 @@ int PushButton(const CKBehaviorContext &behcontext)
 
 CKBOOL PushButtonRenderCallback(CKRenderContext *dev, CKRenderObject *ent, void *iArg)
 {
-    static VxRect fulluv(0, 0, 1.0f, 1.0f);
+    VxRect fulluv(0, 0, 1.0f, 1.0f);
 
     CKContext *ctx = dev->GetCKContext();
     CKBehavior *beh = (CKBehavior *)ctx->GetObject((CK_ID)(uintptr_t)iArg);
