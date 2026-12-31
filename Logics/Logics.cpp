@@ -16,12 +16,20 @@ CKSTRING ckbb::Locals::Logic(Archive& io) {
         [&](CKBehavior* b) {
             if (ckbb::Is(b, Calculator)) return TransferCalculator(b, io);
             // Op binds its function at load or edit. Never install saved code pointers.
-            struct Binding { CK_PARAMETEROPERATION function; CKBOOL swap; } binding{};
-            auto* local = b->GetLocalParameter(0);
-            if (!local || !io.Match(local->GetDataSize())) return false;
-            if (local->GetDataSize() != sizeof(binding)) return !local->GetDataSize();
-            local->GetValue(&binding, FALSE);
-            return io.Match(binding.function != nullptr) && io.Match(binding.swap);
+            struct { int size; CKBOOL bound, swap; } now{}, saved;
+            if (!io.loading) {   // Check has compared them before the first write
+                struct Binding { CK_PARAMETEROPERATION function; CKBOOL swap; } binding{};
+                auto* local = b->GetLocalParameter(0);
+                if (!local) return false;
+                now.size = local->GetDataSize();
+                if (now.size && now.size != sizeof(binding)) return false;
+                if (now.size) local->GetValue(&binding, FALSE);
+                now.bound = binding.function != nullptr;
+                now.swap = binding.swap;
+            }
+            saved = now;
+            if (!io.Read(saved)) return false;
+            return io.loading || (saved.size == now.size && saved.bound == now.bound && saved.swap == now.swap);
         });
 }
 #endif
