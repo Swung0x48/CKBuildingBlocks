@@ -75,11 +75,11 @@ Operation op_signification[] = {
   {0,         NULL,      0, 0  }
 };
 
-int    op_stack[256];                    /* Operation stack           */
-Node   node_stack[256];                  /* Node stack                */
-Node  *current_node_stack;               /* Current Node (+efficient) */
-char   token[256];                       /* Token buffer              */
-int    op_sptr,                          /* op_stack pointer          */
+thread_local int    op_stack[256];       /* Operation stack           */
+thread_local Node   node_stack[256];     /* Node stack                */
+thread_local Node  *current_node_stack;  /* Current Node (+efficient) */
+thread_local char   token[256];          /* Token buffer              */
+thread_local int    op_sptr,             /* op_stack pointer          */
 node_sptr,                               /* node_stack pointer        */
 parens,                                  /* Nesting level             */
 state;                                   /* 0 = Expecting Expression

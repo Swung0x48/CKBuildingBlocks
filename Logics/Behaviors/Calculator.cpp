@@ -418,7 +418,9 @@ int CalcOp_Pow( float *val, int *type ){
 }
 //___________________________________________
 //____________________________________/ POW (new corrected)
+thread_local bool old_pow; // of the block that runs, back-compatibility purpose
 int CalcOp_Pow_Correct( float *val, int *type ){
+  if( old_pow ) return CalcOp_Pow( val, type );
   DO_EVALNODE( val1, type1 );
   DO_EVALNODE( val2, type2 );
 	if( type1==VECTOR_VALUE ){
@@ -581,6 +583,7 @@ int Calculator(const CKBehaviorContext& behcontext)
   if( !node_sptr ) return CKBR_OK;
 
 	current_node_stack = nts->node_stack;
+  old_pow = beh->GetVersion()<0x00020000;
   
   float x[3];
   int type;
@@ -617,12 +620,6 @@ CKERROR CalculatorCallBack(const CKBehaviorContext& behcontext)
       nts.node_stack = NULL;
       beh->SetLocalParameterValue(1, &nts, sizeof(Node_Total_Struct));
       
-			if( beh->GetVersion()<0x00020000 ){ // back-compatibilty purpose
-				CalculatorOpFct[POW] = CalcOp_Pow;
-			}else{
-				CalculatorOpFct[POW] = CalcOp_Pow_Correct;
-			}
-
       break;
     }
     
