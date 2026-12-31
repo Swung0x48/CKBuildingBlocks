@@ -139,9 +139,13 @@ public:
     CKSTRING Check(CKSnapshotReader& in) const override {
         return const_cast<Support*>(this)->Transfer({nullptr, &in, false});
     }
-    CKSTRING Load(CKSnapshotReader& in) override { return Transfer({nullptr, &in, true}); }
+    CKSTRING Load(CKSnapshotReader& in) override {
+        in.OwnStateOnly();
+        return Transfer({nullptr, &in, true});
+    }
 
 private:
+    // Writes only the module's own state and the parameters it owns.
     virtual CKSTRING Transfer(Archive io) = 0;
 };
 
