@@ -95,22 +95,16 @@ CKERROR FloorManager::OnCKPlay()
 CKERROR FloorManager::PostLoad()
 {
     /// Patch for old enums
-    CK_ID *ids = m_Context->GetObjectsListByClassID(CKCID_PARAMETEROUT);
-    int idcount = m_Context->GetObjectsCountByClassID(CKCID_PARAMETEROUT);
-
-    for (int j = 0; j < idcount; ++j)
+    m_NewOutputs.Each(m_Context, [](CKObject *object)
     {
-        CKParameterOut *pl = (CKParameterOut *)m_Context->GetObject(ids[j]);
-        if (!pl)
-            continue;
-
-        if (pl->GetGUID() == CKPGUID_FLOORGEOMETRY)
+        CKParameterOut *p = static_cast<CKParameterOut *>(object);
+        if (p->GetGUID() == CKPGUID_FLOORGEOMETRY)
         {
-            int *value = (int *)pl->GetWriteDataPtr();
+            int *value = (int *)p->GetWriteDataPtr();
             if (*value == 2)
                 *value = 1;
         }
-    }
+    });
 
     // Si ya un pb su rles set atributes sur des ancinnes version de fichier,
     // le faire aussi pour les locaux
