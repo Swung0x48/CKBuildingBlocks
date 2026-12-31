@@ -144,8 +144,8 @@ public:
     XArray<ParticleImpact> m_Impacts;
     int m_CurrentImpact;
 
-    static CKWORD *m_GlobalIndices;
-    static int m_GlobalIndicesCount;
+    static thread_local CKWORD *m_GlobalIndices;
+    static thread_local int m_GlobalIndicesCount;
 
     CKBOOL m_Flag0x10C;
     CKBOOL m_IsTimePointEmitter;

@@ -7,8 +7,8 @@
 #include "ParticleManager.h"
 #include "ParticleSystemRenderCallbacks.h"
 
-CKWORD *ParticleEmitter::m_GlobalIndices = NULL;
-int ParticleEmitter::m_GlobalIndicesCount = 0;
+thread_local CKWORD *ParticleEmitter::m_GlobalIndices = NULL;
+thread_local int ParticleEmitter::m_GlobalIndicesCount = 0;
 
 // Constructor
 ParticleEmitter::ParticleEmitter(CKContext *ctx, CK_ID entity, const char *name)

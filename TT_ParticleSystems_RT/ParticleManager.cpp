@@ -247,6 +247,7 @@ ParticleManager::~ParticleManager()
 {
     delete[] ParticleEmitter::m_GlobalIndices;
     ParticleEmitter::m_GlobalIndices = NULL;
+    ParticleEmitter::m_GlobalIndicesCount = 0; // the thread may have another context
 }
 
 ParticleEmitter *ParticleManager::CreateNewEmitter(CKGUID guid, CK_ID entity)
