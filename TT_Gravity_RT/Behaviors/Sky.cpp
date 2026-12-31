@@ -363,6 +363,7 @@ int Sky(const CKBehaviorContext &behcontext)
         ent->SetPickable(FALSE);
 
         Effect_ProjMat efp;
+        memset(&efp, 0, sizeof(Effect_ProjMat));
         efp.effect = distortion;
         efp.entity = ent;
         efp.orientation = orientation;

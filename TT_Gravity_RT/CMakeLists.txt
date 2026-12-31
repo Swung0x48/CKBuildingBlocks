@@ -28,4 +28,13 @@ if (_module_tests_enabled AND TARGET CK2_3DStatic)
             TIMEOUT 60
             WORKING_DIRECTORY "$<TARGET_FILE_DIR:CK2>"
     )
+
+    add_executable(SkyStateTest tests/SkyStateTest.cpp Behaviors/Sky.cpp)
+    target_compile_features(SkyStateTest PRIVATE cxx_std_17)
+    target_link_libraries(SkyStateTest PRIVATE CK2_3DStatic)
+    if (COMMAND ckre_copy_runtime_dependencies)
+        ckre_copy_runtime_dependencies(SkyStateTest)
+    endif ()
+    add_test(NAME SkyStateTest COMMAND SkyStateTest)
+    set_tests_properties(SkyStateTest PROPERTIES WORKING_DIRECTORY "$<TARGET_FILE_DIR:CK2>")
 endif ()
