@@ -18,6 +18,7 @@
 | Unseen particles | Optional modes preserve lifetimes and random draws for independent particles but skip motion and bounds. Compact storage keeps only lifetimes for supported emitters. Such an emitter reads only the inputs that decide its lifetimes and random draws, unless a parameter operation supplies one of its inputs. Full updates remain the default. | We closed [#13](https://github.com/doyaGu/CKBuildingBlocks/pull/13) on 2026-12-30 because it adds host options. |
 | Movement math | `CKBB_X87_KERNELS` lets TT Extra and TT Set Dynamic Position use faster math only when rounding or the comparison is certain. Otherwise they use VxScalar, the default, to preserve movement and pickup timing. | [#14](https://github.com/doyaGu/CKBuildingBlocks/pull/14) is under review upstream. This branch has its first revision. |
 | Visible particles | Track bounds in vector registers to save copying. Ties and unordered comparisons still keep the previous bound. | We closed [#15](https://github.com/doyaGu/CKBuildingBlocks/pull/15) on 2026-12-30 as a performance change. |
+| Several contexts | Working state that blocks kept in static variables is kept per thread or in the call, and Modify Component fills its table once. Contexts on different threads no longer share it. A context alone gives the same results. | Kept here for reCK2. |
 
 ## Upstream changes missing here
 
