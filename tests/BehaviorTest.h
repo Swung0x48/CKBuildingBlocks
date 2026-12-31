@@ -5,7 +5,21 @@
 
 #include <stdio.h>
 
-static int RunBehaviorTest(bool (*test)(CKContext *))
+// The test can close and recreate the first context while the second stays alive.
+static inline bool CheckContextPair(CKContext *&first, bool (*test)(CKContext *&, CKContext *))
+{
+    CKContext *context = NULL;
+    bool passed = false;
+    if (CKCreateContext(&context, NULL, 0, 0) == CK_OK && context)
+        passed = test(first, context);
+    else
+        fprintf(stderr, "CKCreateContext failed for the second context\n");
+    if (context)
+        CKCloseContext(context);
+    return passed;
+}
+
+static int RunBehaviorTest(bool (*test)(CKContext *&))
 {
     if (CKStartUp() != CK_OK)
     {

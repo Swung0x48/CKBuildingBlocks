@@ -1,57 +1,74 @@
-#include "CKAll.h"
+#include "../../tests/BehaviorTest.h"
 #include "../Behaviors/perlin.h"
-#include <cmath>
-#include <cstdio>
+
+#include <math.h>
 
 CKERROR CreateRandomProto(CKBehaviorPrototype **);
 int Random(const CKBehaviorContext &);
 
-int main() {
-    int failures = 0;
-    auto check = [&](bool condition, const char *message) {
-        if (!condition) { ++failures; std::fprintf(stderr, "FAIL: %s\n", message); }
-    };
-    CKStartUp();
-    CKContext *first = nullptr, *second = nullptr;
-    CKCreateContext(&first, nullptr, 0, 0); CKCreateContext(&second, nullptr, 0, 0);
-    if (!first || !second) return 2;
-    first->SetRandomSeed(1); second->SetRandomSeed(1);
+static bool TestRandom(CKContext *&first, CKContext *second)
+{
+    first->SetRandomSeed(1);
+    second->SetRandomSeed(1);
     const float a = PerlinNoise1D(first, .375f, 2, 2, 3);
     const float b = PerlinNoise1D(second, .375f, 2, 2, 3);
-    check(std::isfinite(a) && a == b, "equal seeds produce independent equal noise fields");
+    CHECK_BEHAVIOR(isfinite(a) && a == b);
+
+    // The legacy table draws six values per entry and shuffles 255 times.
     second->SetRandomSeed(1);
-    for (int i = 0; i < 256 * 6 + 255; ++i) second->Random();
-    check(first->Random() == second->Random(), "first noise call retains the legacy initialization draw count");
+    for (int i = 0; i < 256 * 6 + 255; ++i)
+        second->Random();
+    CHECK_BEHAVIOR(first->Random() == second->Random());
+
     second->SetRandomSeed(1);
     PerlinNoise1D(second, .25f, 2, 2, 4);
-    check(second->Random() == 41, "cached noise does not consume more random values");
-    // A table belongs to its context; destroying it must not retire another's.
-    CKCloseContext(first); first = nullptr;
-    check(PerlinNoise1D(second, .375f, 2, 2, 3) == b, "closing another context preserves the noise field");
-    CKCreateContext(&first, nullptr, 0, 0);
-    first->SetRandomSeed(1);
-    check(PerlinNoise1D(first, .375f, 2, 2, 3) == a, "a fresh context rebuilds its own seeded field");
+    CHECK_BEHAVIOR(second->Random() == 41);
 
-    CKBehaviorPrototype *prototype = nullptr;
-    check(CreateRandomProto(&prototype) == CK_OK, "create legacy Random prototype");
-    auto *behavior = static_cast<CKBehavior *>(first->CreateObject(CKCID_BEHAVIOR, (CKSTRING)"random"));
-    check(behavior && behavior->InitFromPrototype(prototype) == CK_OK, "initialize legacy Random behavior");
+    const CKERROR closed = CKCloseContext(first);
+    first = NULL;
+    CHECK_BEHAVIOR(closed == CK_OK);
+    CHECK_BEHAVIOR(PerlinNoise1D(second, .375f, 2, 2, 3) == b);
+    CHECK_BEHAVIOR(CKCreateContext(&first, NULL, 0, 0) == CK_OK && first);
+    first->SetRandomSeed(1);
+    CHECK_BEHAVIOR(PerlinNoise1D(first, .375f, 2, 2, 3) == a);
+
+    CKBehaviorPrototype *prototype = NULL;
+    CHECK_BEHAVIOR(CreateRandomProto(&prototype) == CK_OK && prototype);
+    CKBehavior *behavior = static_cast<CKBehavior *>(first->CreateObject(CKCID_BEHAVIOR, (CKSTRING)"random"));
+    const bool ready = behavior && behavior->InitFromPrototype(prototype) == CK_OK;
     delete prototype;
-    float minimum = -2, maximum = 3;
-    auto *low = first->CreateCKParameterLocal((CKSTRING)"minimum", CKPGUID_FLOAT);
-    auto *high = first->CreateCKParameterLocal((CKSTRING)"maximum", CKPGUID_FLOAT);
-    low->SetValue(&minimum); high->SetValue(&maximum);
-    behavior->GetInputParameter(0)->SetDirectSource(low);
-    behavior->GetInputParameter(1)->SetDirectSource(high);
+    CHECK_BEHAVIOR(ready && behavior->GetInputParameter(0) && behavior->GetInputParameter(1));
+
+    CKParameterLocal *low = first->CreateCKParameterLocal((CKSTRING)"minimum", CKPGUID_FLOAT);
+    CKParameterLocal *high = first->CreateCKParameterLocal((CKSTRING)"maximum", CKPGUID_FLOAT);
+    CHECK_BEHAVIOR(low && high);
+    const float minimum = -2, maximum = 3;
+    CHECK_BEHAVIOR(low->SetValue(&minimum) == CK_OK);
+    CHECK_BEHAVIOR(high->SetValue(&maximum) == CK_OK);
+    CHECK_BEHAVIOR(behavior->GetInputParameter(0)->SetDirectSource(low) == CK_OK);
+    CHECK_BEHAVIOR(behavior->GetInputParameter(1)->SetDirectSource(high) == CK_OK);
+
     CKBehaviorContext call = {};
-    call.Context = first; call.Behavior = behavior; call.ParameterManager = first->GetParameterManager();
-    first->SetRandomSeed(1); second->SetRandomSeed(1);
-    check(Random(call) == CKBR_OK, "execute legacy Random behavior");
+    call.Context = first;
+    call.Behavior = behavior;
+    call.ParameterManager = first->GetParameterManager();
+    first->SetRandomSeed(1);
+    second->SetRandomSeed(1);
+    CHECK_BEHAVIOR(Random(call) == CKBR_OK);
     float result = 0;
-    behavior->GetOutputParameterValue(0, &result);
-    check(std::fabs(result - (-2 + 41 * 5.0f / 32767.0f)) < 1e-6f,
-          "Random retains legacy inclusive scaling");
-    check(first->Random() == 18467 && second->Random() == 41, "behavior advances only its owning stream");
-    CKCloseContext(first); CKCloseContext(second); CKShutdown();
-    return failures ? 1 : 0;
+    CHECK_BEHAVIOR(behavior->GetOutputParameterValue(0, &result) == CK_OK);
+    CHECK_BEHAVIOR(fabsf(result - (-2 + 41 * 5.0f / 32767.0f)) < 1e-6f);
+    CHECK_BEHAVIOR(first->Random() == 18467);
+    CHECK_BEHAVIOR(second->Random() == 41);
+    return true;
+}
+
+static bool TestRandomContexts(CKContext *&context)
+{
+    return CheckContextPair(context, TestRandom);
+}
+
+int main()
+{
+    return RunBehaviorTest(TestRandomContexts);
 }

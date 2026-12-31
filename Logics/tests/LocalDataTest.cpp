@@ -56,7 +56,7 @@ static bool CheckLocal(CKBehavior *behavior, int index, CKBOOL swap)
     return true;
 }
 
-static bool TestLocalData(CKContext *context)
+static bool TestLocalData(CKContext *&context)
 {
     CKBehavior *calculator = CreateBehavior(context, CreateCalculatorProto);
     CHECK_BEHAVIOR(calculator && CheckLocal(calculator, 1, FALSE));
