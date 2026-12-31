@@ -7,15 +7,6 @@
 #include "ParticleManager.h"
 #include "ParticleSystemRenderCallbacks.h"
 
-// 128 Bytes to have 16 bytes aligned data for Pentium3 optimisations 32 DWORDS
-CKBYTE _PS_AlignedMemory[128];
-
-CKDWORD *g_PS_AlignZone = (CKDWORD *)(((uintptr_t)(_PS_AlignedMemory + 15)) & ~(uintptr_t)15);
-float *g_Min = (float *)g_PS_AlignZone;			 // 16  Bytes  (4 floats)	+4
-float *g_Max = (float *)(g_PS_AlignZone + 4);	 // 16  Bytes  (4 floats)	+8
-float *g_One = (float *)(g_PS_AlignZone + 8);	 // 16  Bytes  (4 floats)	+12 (1.0f,1.0f,1.0f,1.0f);
-float *g_Delta = (float *)(g_PS_AlignZone + 12); // 16  Bytes  (4 floats)	+16 (delta,delta,delta,delta);
-
 CKWORD *ParticleEmitter::m_GlobalIndices = NULL;
 int ParticleEmitter::m_GlobalIndicesCount = 0;
 
@@ -24,7 +15,6 @@ ParticleEmitter::ParticleEmitter(CKContext *ctx, CK_ID entity, const char *name)
 {
     m_Context = ctx;
 
-    g_One[0] = g_One[1] = g_One[2] = g_One[3] = 1.0f;
     m_MaximumParticles = 100;
     m_BackPool = NULL;
     m_InteractorsFlags = 0;
@@ -212,8 +202,6 @@ void ParticleEmitter::UpdateParticles(float rdeltat)
     float deltat;
     Particle *particle = particles;
     ParticleBounds bounds;
-    g_Min[0] = g_Min[1] = g_Min[2] = g_Min[3] = 1e6f;
-    g_Max[0] = g_Max[1] = g_Max[2] = g_Max[3] = -1e6f;
 
     ///
     // Interactors management
@@ -490,8 +478,6 @@ void ParticleEmitter::UpdateParticles2(float rdeltat)
         return;
 
     ParticleBounds bounds;
-    g_Min[0] = g_Min[1] = g_Min[2] = g_Min[3] = 1e6f;
-    g_Max[0] = g_Max[1] = g_Max[2] = g_Max[3] = -1e6f;
 
     ///
     // Interactors management
