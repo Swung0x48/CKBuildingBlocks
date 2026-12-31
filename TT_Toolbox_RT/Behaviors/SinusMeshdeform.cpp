@@ -18,8 +18,8 @@ CKERROR SinusMeshdeformCallBack(const CKBehaviorContext &behcontext);
 #define LOCAL_WAVE_PARAMS  2
 
 // Precomputed sine table (361 entries for 0-360 degrees)
-static float g_SinusTable[361];
-static bool g_SinusTableInitialized = false;
+static thread_local float g_SinusTable[361];
+static thread_local bool g_SinusTableInitialized = false;
 
 static void InitSinusTable()
 {
