@@ -69,6 +69,7 @@ void InitializeModifyComponent(CKContext* context)
     param_type=pm->GetParameterTypeDescription(CKPGUID_MODIFYCOMPONENT_VECTOR);
     if (param_type) param_type->dwFlags|=CKPARAMETERTYPE_HIDDEN;
 
+    if (g_Components.Size()) return; // the same for every context: the types are CK2's own
     g_Components.Resize		(COMPONENT_COUNT);
 
     Set2DVectorComponent	(pm,g_Components.At(INDEX_2DVECTOR));
@@ -90,8 +91,6 @@ void DestroyModifyComponent(CKContext* context)
     pm->UnRegisterParameterType(CKPGUID_MODIFYCOMPONENT_QUATERNION);
     pm->UnRegisterParameterType(CKPGUID_MODIFYCOMPONENT_RECT);
     pm->UnRegisterParameterType(CKPGUID_MODIFYCOMPONENT_VECTOR);
-
-    g_Components.Clear();
 }
 
 void Set2DVectorComponent(CKParameterManager* pm,ComponentData * c)
