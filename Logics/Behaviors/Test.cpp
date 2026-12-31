@@ -54,8 +54,6 @@ CKObjectDeclaration *FillBehaviorTestDecl()
 /************************************************/
 //______________________________________________/
 // Equal=1, Not Equal=2, Lesser than=3, Lesser or equal than=4, Greater than=5, Greater or equal than=6;
-OpFctTest fcttabtest[6];
-StringOpFctTest string_fcttabtest[6];
 
 //____________________________________/ EQUAL
 CKBOOL fcttabtest_Equal(float a, float b)
@@ -178,25 +176,27 @@ CKBOOL string_fcttabtest_GreaterEqual(CKSTRING a, CKSTRING b)
     return FALSE;
 }
 
+static const StringOpFctTest string_fcttabtest[6] = {
+    string_fcttabtest_Equal,
+    string_fcttabtest_NotEqual,
+    string_fcttabtest_Less,
+    string_fcttabtest_LessEqual,
+    string_fcttabtest_Greater,
+    string_fcttabtest_GreaterEqual};
+
+static const OpFctTest fcttabtest[6] = {
+    fcttabtest_Equal,
+    fcttabtest_NotEqual,
+    fcttabtest_Less,
+    fcttabtest_LessEqual,
+    fcttabtest_Greater,
+    fcttabtest_GreaterEqual};
+
 /************************************************/
 /*                Proto                         */
 /************************************************/
 CKERROR CreateTestProto(CKBehaviorPrototype **pproto)
 {
-    fcttabtest[0] = fcttabtest_Equal;
-    fcttabtest[1] = fcttabtest_NotEqual;
-    fcttabtest[2] = fcttabtest_Less;
-    fcttabtest[3] = fcttabtest_LessEqual;
-    fcttabtest[4] = fcttabtest_Greater;
-    fcttabtest[5] = fcttabtest_GreaterEqual;
-
-    string_fcttabtest[0] = string_fcttabtest_Equal;
-    string_fcttabtest[1] = string_fcttabtest_NotEqual;
-    string_fcttabtest[2] = string_fcttabtest_Less;
-    string_fcttabtest[3] = string_fcttabtest_LessEqual;
-    string_fcttabtest[4] = string_fcttabtest_Greater;
-    string_fcttabtest[5] = string_fcttabtest_GreaterEqual;
-
     CKBehaviorPrototype *proto = CreateCKBehaviorPrototype("Test");
     if (!proto)
         return CKERR_OUTOFMEMORY;
