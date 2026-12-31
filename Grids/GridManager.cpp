@@ -1093,7 +1093,7 @@ void GridManager::FillPartWithShape(CK3dEntity *ent, CKGrid *grid, Vx2DVector mi
     CKLayer *layer;
     VxVector pos, onRay;
     VxIntersectionDesc interDesc;
-    static unsigned char table[90000];
+    unsigned char table[90000];
     VxBbox virtuaBox;
 
     int tmp, i, j, width;

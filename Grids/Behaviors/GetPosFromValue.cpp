@@ -13,7 +13,7 @@ int GetPosFromValue(const CKBehaviorContext &behcontext);
 
 typedef CKBOOL (*OpFctVal)(CKSquare *square, int value, int w, int l);
 
-struct
+thread_local struct
 {
     int a;
     int b;
