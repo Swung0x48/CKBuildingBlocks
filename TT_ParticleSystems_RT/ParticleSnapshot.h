@@ -7,11 +7,15 @@
 // The simulation walks the active list, never pool addresses. Rebuild a
 // packed list and a free suffix.
 namespace {
-ParticleEmitter* emitter_of(CKBehavior* b) {
-    if (!b || !b->IsUsingFunction()) return nullptr;
+bool is_system(CKBehavior* b) {
+    if (!b || !b->IsUsingFunction()) return false;
     // A block's current function can be a substitute. Check its declaration.
     auto* proto = CKGetPrototypeFromGuid(b->GetPrototypeGuid());
-    if (!proto || proto->GetFunction() != GeneralParticleSystem) return nullptr;
+    return proto && proto->GetFunction() == GeneralParticleSystem;
+}
+
+ParticleEmitter* emitter_of(CKBehavior* b) {
+    if (!is_system(b)) return nullptr;
     auto* p = b->GetLocalParameter(0);
     ParticleEmitter* emitter = nullptr;
     if (p && p->GetDataSize() == int(sizeof(emitter))) p->GetValue(&emitter, FALSE);
@@ -121,10 +125,13 @@ public:
     }
     CKSTRING Transfer(ckbb::Archive io) override {
         io.Field(m_ShowInteractors, m_TotalParticleCount);
-        return ckbb::Blocks(m_Context, io,
+        return ckbb::Blocks(m_Context, io, m_Systems, is_system,
             [](CKBehavior* b) { return emitter_of(b) != nullptr; },
             [&](CKBehavior* b) { return emitter(io, *emitter_of(b)); });
     }
+
+private:
+    ckbb::BlockList m_Systems;
 };
 }
 

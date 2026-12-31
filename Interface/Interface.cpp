@@ -33,13 +33,16 @@ public:
     explicit FontState(CKContext* context) : CKFontManager(context) {}
     CKBOOL Owns(CKParameter* p) const override {
         auto* b = ckbb::Owner(p);
-        return ckbb::Is(b, "Text Display") && b->GetLocalParameter(1) == p;
+        return ckbb::Is(b, ckbb::TextDisplay) && b->GetLocalParameter(1) == p;
     }
     CKSTRING Transfer(ckbb::Archive io) override {
-        return ckbb::Blocks(m_Context, io,
-            [](CKBehavior* b) { return ckbb::Is(b, "Text Display"); },
+        return ckbb::Blocks(m_Context, io, m_Texts,
+            [](CKBehavior* b) { return ckbb::Is(b, ckbb::TextDisplay); },
             [&](CKBehavior* b) { return ckbb::PlainBuffer(io, b->GetLocalParameter(1)); });
     }
+
+private:
+    ckbb::BlockList m_Texts;
 };
 }
 #endif

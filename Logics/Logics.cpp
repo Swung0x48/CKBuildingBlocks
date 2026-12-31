@@ -8,15 +8,15 @@
 bool TransferCalculator(CKBehavior*, ckbb::Archive&);
 bool ckbb::Locals::LogicOwns(CKParameter* p) {
     auto* b = ckbb::Owner(p);
-    return (ckbb::Is(b, "Calculator") && b->GetLocalParameter(1) == p) ||
-           (ckbb::Is(b, "Op") && b->GetLocalParameter(0) == p);
+    return (ckbb::Is(b, Calculator) && b->GetLocalParameter(1) == p) ||
+           (ckbb::Is(b, Op) && b->GetLocalParameter(0) == p);
 }
 
 CKSTRING ckbb::Locals::Logic(Archive& io) {
-    return ckbb::Blocks(context_, io,
-        [](CKBehavior* b) { return ckbb::Is(b, "Calculator") || ckbb::Is(b, "Op"); },
+    return ckbb::Blocks(context_, io, logic_,
+        [](CKBehavior* b) { return ckbb::Is(b, Calculator) || ckbb::Is(b, Op); },
         [&](CKBehavior* b) {
-            if (ckbb::Is(b, "Calculator")) return TransferCalculator(b, io);
+            if (ckbb::Is(b, Calculator)) return TransferCalculator(b, io);
             // Op binds its function at load or edit. Never install saved code pointers.
             struct Binding { CK_PARAMETEROPERATION function; CKBOOL swap; } binding{};
             auto* local = b->GetLocalParameter(0);

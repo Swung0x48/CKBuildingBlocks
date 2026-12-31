@@ -14,6 +14,7 @@ public:
 
 private:
     CKContext* context_;
+    BlockList logic_, gravity_;
     static bool LogicOwns(CKParameter*);
     static bool GravityOwns(CKParameter*);
     CKSTRING Logic(Archive&);

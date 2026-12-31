@@ -53,23 +53,42 @@ struct Archive {
     }
 };
 
+// Prototypes, each declared by the module whose support asks for it.
+const CKGUID TextDisplay(0xf22d010a, 0xf2cd010a);
+const CKGUID Calculator(0x4bc209b8, 0x5b3679b0);
+const CKGUID Op(0x2d5d6d01, 0x6a353eb0);
+const CKGUID Sky(0x36691920, 0x3b261630);
+const CKGUID TextureSine(0x9c1208, 0x3a8d779e);
+
 // Only declared local slots are owned. The script layout stays fixed while
 // a snapshot is valid, so the load side can go straight to the recorded IDs.
-inline bool Is(CKBehavior* b, const char* name) {
-    if (!b || !b->IsUsingFunction()) return false;
-    const auto* n = b->GetPrototypeName();
-    return n && !std::strcmp(n, name);
+inline bool Is(CKBehavior* b, const CKGUID& prototype) {
+    return b && b->IsUsingFunction() && b->GetPrototypeGuid() == prototype;
 }
 
-template<class Select, class Visit>
-CKSTRING Blocks(CKContext* ck, Archive& io, Select select, Visit visit) {
+// The blocks of a support in class-list order, searched for again only after
+// an edit of the scripts.
+struct BlockList {
+    CKQWORD scripts = 0;  // CKSnapshotWriter::GetScriptVersion of the search, which is never zero
+    std::vector<CK_ID> ids;
+};
+
+// `mine` may ask only what an edit of the scripts changes. `select` can add
+// conditions on values: it is asked at every save.
+template<class Mine, class Select, class Visit>
+CKSTRING Blocks(CKContext* ck, Archive& io, BlockList& list, Mine mine, Select select, Visit visit) {
     if (io.out) {
-        const int n = ck->GetObjectsCountByClassID(CKCID_BEHAVIOR);
-        const CK_ID* ids = ck->GetObjectsListByClassID(CKCID_BEHAVIOR);
-        for (int i = 0; i < n; ++i) {
-            auto* b = static_cast<CKBehavior*>(ck->GetObject(ids[i]));
+        if (const CKQWORD scripts = io.out->GetScriptVersion(); list.scripts != scripts) {
+            list.ids.clear();
+            const int n = ck->GetObjectsCountByClassID(CKCID_BEHAVIOR);
+            const CK_ID* ids = ck->GetObjectsListByClassID(CKCID_BEHAVIOR);
+            for (int i = 0; i < n; ++i)
+                if (mine(static_cast<CKBehavior*>(ck->GetObject(ids[i])))) list.ids.push_back(ids[i]);
+            list.scripts = scripts;
+        }
+        for (CK_ID id : list.ids) {
+            auto* b = static_cast<CKBehavior*>(ck->GetObject(id));
             if (!select(b)) continue;
-            CK_ID id = ids[i];
             if (!io.Read(id) || !visit(b)) return "cannot save behavior state";
         }
         CK_ID end = 0;
@@ -84,6 +103,11 @@ CKSTRING Blocks(CKContext* ck, Archive& io, Select select, Visit visit) {
         }
     }
     return io.good ? nullptr : "behavior state exceeds section";
+}
+
+template<class Mine, class Visit>
+CKSTRING Blocks(CKContext* ck, Archive& io, BlockList& list, Mine mine, Visit visit) {
+    return Blocks(ck, io, list, mine, mine, visit);
 }
 
 inline bool PlainBuffer(Archive& io, CKParameter* p) {

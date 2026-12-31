@@ -6,8 +6,8 @@
 
 namespace {
 int slot(CKBehavior* b) {
-    if (ckbb::Is(b, "TT_TextureSine")) return 0;
-    if (ckbb::Is(b, "TT Sky")) return 3;
+    if (ckbb::Is(b, ckbb::TextureSine)) return 0;
+    if (ckbb::Is(b, ckbb::Sky)) return 3;
     return -1;
 }
 }
@@ -19,9 +19,9 @@ bool ckbb::Locals::GravityOwns(CKParameter* p) {
 }
 
 CKSTRING ckbb::Locals::Gravity(Archive& io) {
-    return ckbb::Blocks(context_, io, [](CKBehavior* b) { return slot(b) >= 0; },
+    return ckbb::Blocks(context_, io, gravity_, [](CKBehavior* b) { return slot(b) >= 0; },
         [&](CKBehavior* b) {
-            if (ckbb::Is(b, "TT Sky")) {
+            if (ckbb::Is(b, ckbb::Sky)) {
                 SkyImage sky{};
                 if (io.out) GetSkyImage(b, &sky);
                 if (!io.Read(sky)) return false;
