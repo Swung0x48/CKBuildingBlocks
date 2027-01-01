@@ -142,12 +142,12 @@ int CounterV2(const CKBehaviorContext &behcontext)
     if (!step)
         ++step;
 
-    int &currentValue = *CKWrite<int>(pout);
+    auto currentValue = CKWrite<int>(pout);
 
     if (beh->IsInputActive(0))
     { // if we get in by the "In" IO ...
         beh->ActivateInput(0, FALSE);
-        currentValue = startindex - step;
+        *currentValue = startindex - step;
     }
     else
     { // entered by loop in
@@ -155,12 +155,12 @@ int CounterV2(const CKBehaviorContext &behcontext)
     }
 
     // Progression
-    currentValue += step;
+    *currentValue += step;
 
     // Update the parameter out
     pout->DataChanged();
 
-    int count = (currentValue - startindex) / step;
+    int count = (*currentValue - startindex) / step;
     if (count >= maxcount)
     { // finish
         beh->ActivateOutput(0);
