@@ -9,16 +9,12 @@ namespace TTExtra
 // 0x100026C6: the rotation of small ball i while idle.
 inline void GetIdleRotation(VxMatrix &rotation, int i, float angle)
 {
-    static const VxVector axes[] = {
-        VxVector(0.0f, 1.0f, 0.0f),
-        VxVector(0.0f, 0.0f, 1.0f),
-        VxVector(1.0f, 0.0f, 0.0f),
-        VxVector(0.5f, 0.5f, 0.707f),
-        VxVector(0.707f, -0.707f, 0.0f),
-        VxVector(-0.5f, -0.5f, 0.707f)
-    };
+    // Plain numbers: a table of VxVector is built at the first call, behind a guard that code compiled into a script cannot use.
+    static const float axes[6][3] = {{0.0f, 1.0f, 0.0f},   {0.0f, 0.0f, 1.0f},     {1.0f, 0.0f, 0.0f},
+                                     {0.5f, 0.5f, 0.707f}, {0.707f, -0.707f, 0.0f}, {-0.5f, -0.5f, 0.707f}};
     // All remaining balls keep the sixth rotation axis.
-    Vx3DMatrixFromRotation(rotation, axes[i < 6 ? i : 5], angle);
+    const float *const axis = axes[i < 6 ? i : 5];
+    Vx3DMatrixFromRotation(rotation, VxVector(axis[0], axis[1], axis[2]), angle);
 }
 
 // Each ball keeps its last idle matrix. Compare angle bits to distinguish signed zero.
