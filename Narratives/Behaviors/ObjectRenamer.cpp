@@ -16,7 +16,7 @@ CKObjectDeclaration *FillObjectRenameDecl()
     */
     od->SetCategory("Narratives/Object Management");
     od->SetType(CKDLL_BEHAVIORPROTOTYPE);
-    od->SetGuid(CKGUID(0x4ca718cc, 0x3520c5a));
+    od->SetGuid(CKGUID(0x4cae18cc, 0x3520c5a));
     od->SetAuthorGuid(VIRTOOLS_GUID);
     od->SetAuthorName("Virtools");
     od->SetVersion(0x00010000);
