@@ -7,6 +7,7 @@
 /////////////////////////////////////////////////////
 #include "CKAll.h"
 #include "SimpleShadowState.h"
+#include "../../CKLent.h"
 
 #define TERRATOOLS_GUID CKGUID(0x56495254, 0x4f4f4c53)
 
@@ -16,7 +17,7 @@ int TTSimpleShadow(const CKBehaviorContext &behcontext);
 CKERROR TTSimpleShadowCallBack(const CKBehaviorContext &behcontext);
 void TTSimpleShadowRenderCallback(CKRenderContext *dev, void *arg);
 
-static void A_GetFloors(SimpleShadowStruct *tss, CK3dEntity *ent, CKBehavior *beh, VxVector *pos_rel, VxVector *scale, float maxHeight);
+static void A_GetFloors(const CKLent<SimpleShadowStruct> &tss, CK3dEntity *ent, CKBehavior *beh, VxVector *pos_rel, VxVector *scale, float maxHeight);
 static void A_Delete_SoftShadow_From_Floors(CK_ID *floor, CKMaterial *cmat, int nb_floors);
 
 static void A_ResetSimpleShadowData(CKBehavior *beh, CKContext *context)
@@ -24,7 +25,7 @@ static void A_ResetSimpleShadowData(CKBehavior *beh, CKContext *context)
     if (!beh || !context)
         return;
 
-    auto *tss = SimpleShadowStruct::Get(beh->GetLocalParameter(0), beh->GetID());
+    auto tss = SimpleShadowStruct::Get(beh->GetLocalParameter(0), beh->GetID());
     if (!tss)
         return;
 
@@ -85,7 +86,7 @@ CKERROR CreateTTSimpleShadowProto(CKBehaviorPrototype **pproto)
 // The material is a separate CK object. A host restoring a scene can recreate it by ID.
 CK_ID GetTTSimpleShadowMaterialID(CKBehavior *beh)
 {
-    auto *data = SimpleShadowStruct::Get(beh->GetLocalParameter(0), beh->GetID());
+    auto data = SimpleShadowStruct::Get(beh->GetLocalParameter(0), beh->GetID());
     return data ? data->matID : 0;
 }
 
@@ -196,7 +197,7 @@ void TTSimpleShadowRenderCallback(CKRenderContext *dev, void *arg)
     if (!entity)
         return;
 
-    auto *tss = SimpleShadowStruct::Get(beh->GetLocalParameter(0), beh->GetID());
+    auto tss = SimpleShadowStruct::Get(beh->GetLocalParameter(0), beh->GetID());
     if (!tss)
         return;
 
@@ -354,7 +355,7 @@ void TTSimpleShadowRenderCallback(CKRenderContext *dev, void *arg)
 /*                  A_GetFloors                      */
 /*****************************************************/
 //  This function puts in the local structures, the floors under the object
-static void A_GetFloors(SimpleShadowStruct *tss, CK3dEntity *ent, CKBehavior *beh, VxVector *pos_rel, VxVector *scale_array, float maxHeight)
+static void A_GetFloors(const CKLent<SimpleShadowStruct> &tss, CK3dEntity *ent, CKBehavior *beh, VxVector *pos_rel, VxVector *scale_array, float maxHeight)
 {
     CKContext *context = beh->GetCKContext();
 

@@ -58,7 +58,7 @@ int GetFileNameFromPath(const CKBehaviorContext &behcontext)
     CKBOOL useSlash = FALSE;
     beh->GetLocalParameterValue(0, &useSlash);
     char sep = (useSlash) ? '/' : '\\';
-    char *filename = strrchr(path.CStr(), sep);
+    const char *filename = strrchr(path.CStr(), sep);
     if (filename)
         beh->SetOutputParameterValue(0, filename + 1);
     else

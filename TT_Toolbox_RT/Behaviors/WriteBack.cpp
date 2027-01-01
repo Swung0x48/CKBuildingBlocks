@@ -7,6 +7,7 @@
 ////////////////////////////////
 #include "CKAll.h"
 #include "ToolboxGuids.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorWriteBackDecl();
 CKERROR CreateWriteBackProto(CKBehaviorPrototype **pproto);
@@ -67,12 +68,12 @@ int WriteBack(const CKBehaviorContext &behcontext)
 
                 if (srcParam && destParam->IsCompatibleWith(srcParam) && srcParam->IsCompatibleWith(destParam))
                 {
-                    void *data = srcParam->GetReadDataPtr(TRUE);
+                    auto data = CKRead<char>(srcParam, TRUE);  // by hand
                     int dataSize = srcParam->GetDataSize();
                     if (dataSize <= 0)
                         dataSize = destParam->GetDataSize();
                     if (data && dataSize > 0)
-                        destParam->SetValue(data, dataSize);
+                        destParam->SetValue(data.CStr(), dataSize);
                 }
             }
         }

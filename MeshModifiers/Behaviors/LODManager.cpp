@@ -162,16 +162,16 @@ inline CKParameterOut *LODManager::HasLODAttribute(CK3dEntity *ent)
  * and get the ptr to the LODOptions
  *	Note:
  ********************************************************************************/
-LODOptions *LODManager::GetLOD(CK3dEntity *ent)
+CKLent<LODOptions> LODManager::GetLOD(CK3dEntity *ent)
 {
     if (!ent)
-        return NULL;
+        return {};
 
     CKParameterOut *pout = HasLODAttribute(ent);
     if (!pout)
-        return NULL;
+        return {};
 
-    return (LODOptions *)pout->GetReadDataPtr(FALSE);
+    return CKEdit<LODOptions>(pout, FALSE);  // by hand
 }
 
 /********************************************************************************
@@ -204,7 +204,7 @@ void LODAttributeCallback(int AttribType, CKBOOL Set, CKBeObject *obj, void *arg
         else //-- attribute is added in the interface
         {
 
-            auto lo = CKRead<LODOptions>(pout, FALSE);
+            auto lo = CKEdit<LODOptions>(pout, FALSE);  // by hand
             if (!lo)
                 return;
 
@@ -262,7 +262,7 @@ void LODManager::RestoreNormalLOD(CK3dEntity &ent, CK_RENDEROBJECT_CALLBACK fct)
     ent.RemovePreRenderCallBack(LODPreRender, this);
 
     // restore normal LOD
-    LODOptions *lo = GetLOD(&ent);
+    auto lo = GetLOD(&ent);
     if (!lo)
         return;
 
@@ -456,7 +456,7 @@ int LODPreRender(CKRenderContext *rc, CKRenderObject *rent, void *arg)
     LODManager *lm = (LODManager *)arg;
     CK3dEntity *ent = (CK3dEntity *)rent;
 
-    LODOptions *lo = lm->GetLOD(ent);
+    auto lo = lm->GetLOD(ent);
     if (!lo)
         return 0;
 

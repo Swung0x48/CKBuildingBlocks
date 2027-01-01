@@ -9,6 +9,7 @@
 #include "VxScalar.h"
 #include "ExtraState.h"
 #include "../../X87Kernels/Movement.h"
+#include "../../CKLent.h"
 
 #define TERRATOOLS_GUID CKGUID(0x56495254, 0x4f4f4c53)
 
@@ -135,17 +136,15 @@ typedef enum ExtraState
 #ifdef RECK2_SITE
 // A site runs only with all inputs off. Its operand follows the current buffer
 // through parameter moves and resizes.
-static TTExtra::SmallBalls *GetSmallBalls(CKBehavior *beh)
+static CKLent<TTExtra::SmallBalls> GetSmallBalls(CKBehavior *beh)
 {
     reck2::blocks::BufferLocal local;
     beh->GetLocalParameterValue(SMALLBALL_LIST, &local);
-    if (local.size != sizeof(TTExtra::SmallBalls))
-        return nullptr;
-    auto *data = static_cast<TTExtra::SmallBalls *>(local.data);
-    return data && data->Valid(local.owner) ? data : nullptr;
+    return CKLent<TTExtra::SmallBalls>(beh, local.size == sizeof(TTExtra::SmallBalls) ? local.data : nullptr)  // by hand
+        .If([&](const TTExtra::SmallBalls &balls) { return balls.Valid(local.owner); });
 }
 #else
-static TTExtra::SmallBalls *GetSmallBalls(CKBehavior *beh)
+static CKLent<TTExtra::SmallBalls> GetSmallBalls(CKBehavior *beh)
 {
     return TTExtra::SmallBalls::Get(beh->GetLocalParameter(SMALLBALL_LIST), beh->GetID());
 }
@@ -186,7 +185,7 @@ int DestroyExtra(const CKBehaviorContext &behcontext)
     CKBehavior *beh = behcontext.Behavior;
     CKContext *context = behcontext.Context;
 
-    auto *smallBalls = GetSmallBalls(beh);
+    auto smallBalls = GetSmallBalls(beh);
     if (smallBalls)
     {
         CKScene *scene = context->GetCurrentScene();
@@ -254,7 +253,7 @@ int InitializeExtra(const CKBehaviorContext &behcontext)
     ExtraState status;
     beh->GetLocalParameterValue(STATUS, &status);
 
-    auto *smallBalls = GetSmallBalls(beh);
+    auto smallBalls = GetSmallBalls(beh);
 
     if (status == EXTRA_NONE)
     {
@@ -403,7 +402,7 @@ int ActivateExtra(const CKBehaviorContext &behcontext)
     CKBehavior *beh = behcontext.Behavior;
     CKContext *context = behcontext.Context;
 
-    auto *smallBalls = GetSmallBalls(beh);
+    auto smallBalls = GetSmallBalls(beh);
     if (!smallBalls)
         return CKBR_PARAMETERERROR;
 
@@ -773,7 +772,7 @@ int DeactivateExtra(const CKBehaviorContext &behcontext)
     CKBehavior *beh = behcontext.Behavior;
     CKContext *context = behcontext.Context;
 
-    auto *smallBalls = GetSmallBalls(beh);
+    auto smallBalls = GetSmallBalls(beh);
     if (!smallBalls)
         return CKBR_PARAMETERERROR;
 
@@ -931,7 +930,7 @@ int Extra(const CKBehaviorContext &behcontext)
     }
 
 #endif
-    auto *smallBalls = GetSmallBalls(beh);
+    auto smallBalls = GetSmallBalls(beh);
     if (!smallBalls)
         return CKBR_ACTIVATENEXTFRAME;
 

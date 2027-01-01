@@ -2,6 +2,7 @@
 
 #include "CKAll.h"
 #include "ExtraRotation.h"
+#include "../../CKLent.h"
 
 namespace TTExtra
 {
@@ -39,12 +40,11 @@ struct SmallBalls
         }
     }
 
-    static SmallBalls *Get(CKParameterLocal *local, CK_ID block)
+    static CKLent<SmallBalls> Get(CKParameterLocal *local, CK_ID block)
     {
         if (!local || local->GetDataSize() != sizeof(SmallBalls) || local->GetGUID() != CKPGUID_VOIDBUF)
-            return nullptr;
-        auto *data = static_cast<SmallBalls *>(local->GetWriteDataPtr());
-        return data && data->Valid(block) ? data : nullptr;
+            return {};
+        return CKWrite<SmallBalls>(local).If([=](const SmallBalls &balls) { return balls.Valid(block); });  // by hand
     }
 
     bool Valid(CK_ID block) const

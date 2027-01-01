@@ -326,7 +326,8 @@ int EditString(const CKBehaviorContext &behcontext)
         }
     }
 
-    char *str = (char*)local->GetWriteDataPtr();
+    auto lent = CKWrite<char>(local);  // by hand: the editing works on a plain text, as long as this lives
+    char *str = lent ? &lent[0] : NULL;
 
     int size = 32;
     beh->GetLocalParameterValue(LOCAL_MAXSIZE, &size);

@@ -7,6 +7,7 @@
 ////////////////////////////////
 #include "CKAll.h"
 #include "ToolboxGuids.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorSearchRowDecl();
 CKERROR CreateSearchRowProto(CKBehaviorPrototype **pproto);
@@ -71,7 +72,8 @@ int SearchRow(const CKBehaviorContext &behcontext)
     CKParameter *param = (CKParameter *)searchParam;
 
     void *searchData = NULL;
-    int dataSize = 0;
+    int rowIndex;
+    auto find = [&](const void *data, int size) { return (int)array->FindRowIndex(column, CKEQUAL, (CKUINTPTR)data, size, 0); };
 
     CK_ARRAYTYPE colType = array->GetColumnType(column);
     CKGUID paramGuid = param->GetGUID();
@@ -93,10 +95,12 @@ int SearchRow(const CKBehaviorContext &behcontext)
         break;
 
     case CKARRAYTYPE_STRING:
-        searchData = param->GetReadDataPtr(TRUE);
-        if (searchData)
-            dataSize = (int)(strlen((char *)searchData) + 1);
-        break;
+    {
+        auto text = CKRead<char>(param, TRUE);  // by hand
+        rowIndex = find(text.CStr(), text ? (int)(strlen(text.CStr()) + 1) : 0);
+        beh->SetOutputParameterValue(0, &rowIndex);
+        return CKBR_OK;
+    }
 
     case CKARRAYTYPE_OBJECT:
         if (paramGuid == CKPGUID_BEOBJECT)
@@ -110,8 +114,10 @@ int SearchRow(const CKBehaviorContext &behcontext)
         CKGUID colGuid = array->GetColumnParameterGuid(column);
         if (paramGuid == colGuid)
         {
-            searchData = param->GetReadDataPtr(TRUE);
-            dataSize = param->GetDataSize();
+            auto data = CKRead<char>(param, TRUE);  // by hand
+            rowIndex = find(data.CStr(), param->GetDataSize());
+            beh->SetOutputParameterValue(0, &rowIndex);
+            return CKBR_OK;
         }
     }
     break;
@@ -121,7 +127,7 @@ int SearchRow(const CKBehaviorContext &behcontext)
         return CKBR_OK;
     }
 
-    int rowIndex = (int)array->FindRowIndex(column, CKEQUAL, (CKUINTPTR)searchData, dataSize, 0);
+    rowIndex = find(searchData, 0);
     beh->SetOutputParameterValue(0, &rowIndex);
 
     return CKBR_OK;

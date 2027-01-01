@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorFIFODecl();
 CKERROR CreateFIFOProto(CKBehaviorPrototype **);
@@ -86,7 +87,7 @@ int FIFO(const CKBehaviorContext &behcontext)
 
     int a;
 
-    int *buf = (int *)beh->GetLocalParameterWriteDataPtr(0);
+    auto buf = CKWriteLocal<int>(beh, 0);  // by hand
 
     int sp = 0;
     beh->GetLocalParameterValue(1, &sp);
@@ -122,7 +123,7 @@ int FIFO(const CKBehaviorContext &behcontext)
             a = buf[0];
             beh->ActivateOutput(a);
 
-            memmove(buf, buf + 1, sp * sizeof(int));
+            buf.Write(&buf[1], sp * sizeof(int));
         }
     }
 

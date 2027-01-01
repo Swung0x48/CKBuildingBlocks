@@ -16,8 +16,7 @@ struct Effect_ProjMat
     Effect_ProjMat() { memset(this, 0, sizeof(*this)); }
 };
 
-// The render callbacks retain the local's address. Resolve its entity IDs
-// and write back into the original buffer.
+// The record with the IDs of its entities.
 struct SkyImage
 {
     int exists; // the local holds a struct

@@ -134,7 +134,8 @@ int MagnetMeshForm(const CKBehaviorContext &behcontext)
     // Process each vertex
     for (int i = 0; i < vertexCount; i++)
     {
-        VxVector *origPos = &originalVertices[i];
+        VxVector position = originalVertices[i];  // by hand
+        VxVector *origPos = &position;
 
         // Calculate direction to magnet
         VxVector dir;

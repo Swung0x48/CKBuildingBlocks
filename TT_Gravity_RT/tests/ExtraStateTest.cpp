@@ -30,8 +30,8 @@ static bool Check(CKContext *context)
     saved->StartRead();
     CKERROR result = CKReadObjectState(local, saved);
     DeleteCKStateChunk(saved);
-    auto *restored = TTExtra::SmallBalls::Get(local, 12);
-    if (result != CK_OK || !restored || std::memcmp(restored, &data, sizeof(data)) ||
+    auto restored = TTExtra::SmallBalls::Get(local, 12);
+    if (result != CK_OK || !restored || std::memcmp(&restored[0], &data, sizeof(data)) ||
         TTExtra::SmallBalls::Get(local, 13))
         return false;
 

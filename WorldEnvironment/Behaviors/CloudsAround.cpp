@@ -351,13 +351,12 @@ CKERROR CloudsAroundCallBackObject(const CKBehaviorContext &behcontext)
         efp.cube = ent;     // and we put the cube in the local structure
         efp.is_on = FALSE;  // we tell that the cube is not visible by default
         beh->SetLocalParameterValue(0, &efp, sizeof(Effect_ProjMat));
-        Effect_ProjMat *efp_ptr = (Effect_ProjMat *)beh->GetLocalParameterReadDataPtr(0);
 
         //--------------------------------------  Pre-Render CallBack
-        ent->AddPreRenderCallBack(prefogrender, efp_ptr);
+        ent->AddPreRenderCallBack(prefogrender, beh);
 
         //--------------------------------------  PostRender CallBack
-        ent->AddPostRenderCallBack(postfogrender, efp_ptr);
+        ent->AddPostRenderCallBack(postfogrender, beh);  // by hand: the callback gets the behavior and asks for the record each time
 
         //--------------------------------------  Pickable or not
         ent->SetPickable(FALSE);
@@ -463,7 +462,7 @@ CKERROR CloudsAroundCallBackObject(const CKBehaviorContext &behcontext)
 int prefogrender(CKRenderContext *dev, CKRenderObject *obj, void *arg)
 {
     CK3dEntity *ent = (CK3dEntity *)obj;
-    Effect_ProjMat *efp = (Effect_ProjMat *)arg;
+    auto efp = CKEditLocal<Effect_ProjMat>((CKBehavior *)arg, 0);  // by hand
     if (!efp)
         return CKBR_PARAMETERERROR;
 
@@ -529,7 +528,7 @@ int postfogrender(CKRenderContext *dev, CKRenderObject *mov, void *arg)
     dev->SetState(VXRENDERSTATE_ZWRITEENABLE, TRUE);
     dev->SetState(VXRENDERSTATE_ZENABLE, TRUE);
 
-    Effect_ProjMat *efp = (Effect_ProjMat *)arg;
+    auto efp = CKEditLocal<Effect_ProjMat>((CKBehavior *)arg, 0);  // by hand
 
     dev->SetProjectionTransformationMatrix(efp->projmat);
 

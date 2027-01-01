@@ -7,6 +7,7 @@
 ////////////////////////////////////
 #include "CKAll.h"
 #include "ToolboxGuids.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorShadowMappingDecl();
 CKERROR CreateShadowMappingProto(CKBehaviorPrototype **pproto);
@@ -75,7 +76,7 @@ CKERROR CreateShadowMappingProto(CKBehaviorPrototype **pproto)
 }
 
 // Helper to remove shadow channel from mesh
-static void RemoveShadowChannels(ShadowMappingData *data, CKMaterial *shadowMat, CKContext *ctx)
+static void RemoveShadowChannels(const CKLent<ShadowMappingData> &data, CKMaterial *shadowMat, CKContext *ctx)
 {
     for (int i = 0; i < data->receiverCount; i++)
     {
@@ -91,7 +92,7 @@ static void RemoveShadowChannels(ShadowMappingData *data, CKMaterial *shadowMat,
     }
 }
 
-static void UpdateShadowReceivers(ShadowMappingData *data, CK3dEntity *target, CKBehavior *beh)
+static void UpdateShadowReceivers(const CKLent<ShadowMappingData> &data, CK3dEntity *target, CKBehavior *beh)
 {
     CKContext *ctx = beh->GetCKContext();
     CK3dEntity *light = (CK3dEntity *)beh->GetInputParameterObject(0);
@@ -201,7 +202,7 @@ int ShadowMapping(const CKBehaviorContext &behcontext)
     if (!target)
         return CKBR_OWNERERROR;
 
-    ShadowMappingData *data = (ShadowMappingData *)beh->GetLocalParameterWriteDataPtr(0);
+    auto data = CKWriteLocal<ShadowMappingData>(beh, 0);  // by hand
     const int oldReceiverCount = data->receiverCount;
     CK_ID oldReceiverIds[16] = {};
     for (int i = 0; i < oldReceiverCount && i < 16; ++i)
@@ -349,7 +350,7 @@ CKERROR ShadowMappingCallBack(const CKBehaviorContext &behcontext)
 
     case CKM_BEHAVIORDETACH:
         {
-            ShadowMappingData *data = (ShadowMappingData *)beh->GetLocalParameterWriteDataPtr(0);
+            auto data = CKWriteLocal<ShadowMappingData>(beh, 0);  // by hand
             CKMaterial *shadowMat = (CKMaterial *)ctx->GetObject(data->materialId);
             if (!shadowMat)
                 break;
@@ -364,7 +365,7 @@ CKERROR ShadowMappingCallBack(const CKBehaviorContext &behcontext)
     case CKM_BEHAVIORNEWSCENE:
     case CKM_BEHAVIORDEACTIVATESCRIPT:
         {
-            ShadowMappingData *data = (ShadowMappingData *)beh->GetLocalParameterWriteDataPtr(0);
+            auto data = CKWriteLocal<ShadowMappingData>(beh, 0);  // by hand
             CKMaterial *shadowMat = (CKMaterial *)ctx->GetObject(data->materialId);
             if (shadowMat)
                 RemoveShadowChannels(data, shadowMat, ctx);

@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorSetCaretPositionDecl();
 CKERROR CreateSetCaretPositionProto(CKBehaviorPrototype **);
@@ -65,20 +66,20 @@ int SetCaretPosition(const CKBehaviorContext &behcontext)
     beh->ActivateInput(0, FALSE);
     beh->ActivateOutput(0);
 
-    CKSTRING string = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
+    auto string = CKReadInput<char>(beh, 0);  // by hand
     if (!string)
         return CKBR_OK;
 
     int pos = -1;
     beh->GetInputParameterValue(1, &pos);
 
-    int count = (int)strlen(string);
+    int count = (int)strlen(string.CStr());
 
     char *news = new char[2 + count];
     char *newp = news;
 
     // we remove an eventual caret
-    CKSTRING s = string;
+    CKSTRING s = string.CStr();
     while (*s)
     {
         if (*s != '\b')

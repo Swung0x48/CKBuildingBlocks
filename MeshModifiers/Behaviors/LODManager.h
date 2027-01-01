@@ -12,6 +12,7 @@
 
 #include "CKDefines.h"
 #include "CKBaseManager.h"
+#include "../../CKLent.h"
 
 extern const char *LODManagerName;
 
@@ -111,7 +112,7 @@ public:
     //                   Methodes                       ////
     ////////////////////////////////////////////////////////
     inline CKParameterOut *HasLODAttribute(CK3dEntity *ent);
-    LODOptions *GetLOD(CK3dEntity *ent);
+    CKLent<LODOptions> GetLOD(CK3dEntity *ent);
     void RegisterLODAttribute();
     void PreRenderCallbackOfAllLODObjects(CKBOOL add);
     void RestoreNormalLOD(CK3dEntity &ent, CK_RENDEROBJECT_CALLBACK fct);

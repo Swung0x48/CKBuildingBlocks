@@ -79,7 +79,7 @@ int ArraySet(const CKBehaviorContext &behcontext)
     }
 
     // the insertion itself
-    CKUINTPTR key;
+    ArrayKey key;  // by hand
     int size = GetInputValue(array, beh, column, column, key);
     int index = (int)array->FindRowIndex(column, CKEQUAL, key, size);
     if (index < 0)

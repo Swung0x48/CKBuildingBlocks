@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 ////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorDeclareObstaclesDecl();
 CKERROR CreateDeclareObstaclesProto(CKBehaviorPrototype **);
@@ -81,8 +82,7 @@ int DeclareObstacles(const CKBehaviorContext &behcontext)
         pout = pin->GetRealSource();
         if (pout && pout->GetGUID() == CKPGUID_OBSTACLE)
         {
-            CK_ID *paramids = NULL;
-            paramids = (CK_ID *)pout->GetReadDataPtr();
+            auto paramids = CKRead<CK_ID>(pout);  // by hand
             CKParameterOut *geompout = (CKParameterOut *)ctx->GetObject(paramids[0]);
             CKParameterOut *hierapout = (CKParameterOut *)ctx->GetObject(paramids[1]);
 

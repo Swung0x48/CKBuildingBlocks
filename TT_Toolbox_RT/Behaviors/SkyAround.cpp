@@ -136,7 +136,7 @@ int TTSkyAround(const CKBehaviorContext &behcontext)
 {
     CKBehavior *beh = behcontext.Behavior;
 
-    Effect_ProjMat *efp = (Effect_ProjMat *)beh->GetLocalParameterWriteDataPtr(0);
+    auto efp = CKWriteLocal<Effect_ProjMat>(beh, 0);
     if (!efp)
         return CKBR_PARAMETERERROR;
 
@@ -150,8 +150,8 @@ int TTSkyAround(const CKBehaviorContext &behcontext)
         efp->cube = CreateSkyAroundCube(behcontext);
         if (!efp->cube)
             return CKBR_PARAMETERERROR;
-        efp->cube->AddPreRenderCallBack(prerender, efp);
-        efp->cube->AddPostRenderCallBack(postrender, efp);
+        efp->cube->AddPreRenderCallBack(prerender, beh);
+        efp->cube->AddPostRenderCallBack(postrender, beh);  // by hand: the callback gets the behavior and asks for the record each time
 
         beh->ActivateInput(0, FALSE);
         beh->ActivateOutput(0, TRUE);
@@ -445,7 +445,7 @@ static int prerender(CKRenderContext *dev, CKRenderObject *obj, void *arg)
 {
 
     CK3dEntity *mov = (CK3dEntity *)obj;
-    Effect_ProjMat *efp = (Effect_ProjMat *)arg;
+    auto efp = CKEditLocal<Effect_ProjMat>((CKBehavior *)arg, 0);  // by hand
     if (!efp)
         return CKBR_PARAMETERERROR;
 
@@ -490,7 +490,7 @@ static int postrender(CKRenderContext *dev, CKRenderObject *obj, void *arg)
 
     CK3dEntity *mov = (CK3dEntity *)obj;
 
-    Effect_ProjMat *efp = (Effect_ProjMat *)arg;
+    auto efp = CKEditLocal<Effect_ProjMat>((CKBehavior *)arg, 0);  // by hand
 
     dev->SetProjectionTransformationMatrix(efp->projmat);
 

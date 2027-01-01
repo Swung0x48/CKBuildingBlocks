@@ -7,6 +7,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorVariationDecl();
 CKERROR CreateVariationProto(CKBehaviorPrototype **);
@@ -89,17 +90,17 @@ int Variation(const CKBehaviorContext &behcontext)
         beh->ActivateInput(1, FALSE);
 
         CKParameterLocal *l = beh->GetLocalParameter(0);
-        void *writePtr = l->GetWriteDataPtr();
+        auto writePtr = CKWrite<char>(l);  // by hand
 
         CKParameterIn *in = beh->GetInputParameter(1);
         if (in)
         {
-            void *readPtr = in->GetReadDataPtr();
-            memcpy(writePtr, readPtr, l->GetDataSize());
+            auto readPtr = CKRead<char>(in);
+            writePtr.Write(readPtr.CStr(), l->GetDataSize());
         }
         else
         {
-            memset(writePtr, 0, l->GetDataSize());
+            memset(&writePtr[0], 0, l->GetDataSize());
         }
 
         return CKBR_OK;
@@ -211,15 +212,15 @@ int Variation(const CKBehaviorContext &behcontext)
         CKParameterIn *pin = beh->GetInputParameter(0);
         CKParameter *pnew = pin->GetRealSource();
         CKParameterLocal *plocal = beh->GetLocalParameter(0);
-        void *oldmem = plocal->GetReadDataPtr();
+        auto oldmem = CKRead<char>(plocal);  // by hand
         int minsize = pnew->GetDataSize();
         if (minsize > plocal->GetDataSize())
             minsize = plocal->GetDataSize();
-        if (memcmp(pnew->GetReadDataPtr(), oldmem, minsize))
+        if (memcmp(CKRead<char>(pnew).CStr(), oldmem.CStr(), minsize))
         {
             CKParameterOut *pout = beh->GetOutputParameter(1);
-            void *writePtr = pout->GetWriteDataPtr();
-            memcpy(writePtr, oldmem, pout->GetDataSize());
+            auto writePtr = CKWrite<char>(pout);
+            writePtr.Write(oldmem.CStr(), pout->GetDataSize());
             pout->DataChanged();
             beh->ActivateOutput(0);
         }

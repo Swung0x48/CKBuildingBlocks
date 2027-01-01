@@ -76,12 +76,11 @@ int SetLODAttribute(const CKBehaviorContext &behcontext)
     beh->ActivateInput(0, FALSE);
     beh->ActivateOutput(0);
 
-    LODOptions *lo = lm->GetLOD(ent);
-    if (!lo)
+    if (!lm->GetLOD(ent))  // by hand
     {
         ent->SetAttribute(lm->GetLODAttribute());
     }
-    lo = lm->GetLOD(ent);
+    auto lo = lm->GetLOD(ent);
     if (!lo)
         return CKBR_OK;
 

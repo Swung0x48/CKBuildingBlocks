@@ -205,7 +205,7 @@ int PMSMeshdeform(const CKBehaviorContext &behcontext)
     beh->SetLocalParameterValue(LOCAL_TIME, &time);
 
     // Get wave parameters
-    auto waveY = CKReadLocal<WaveParams>(beh, LOCAL_WAVE_X);
+    auto waveY = CKEditLocal<WaveParams>(beh, LOCAL_WAVE_X);  // by hand
     auto waveX = CKReadLocal<WaveParams>(beh, LOCAL_WAVE_Y);
 
     // Get wind matrix

@@ -84,7 +84,7 @@ int RemoveArray(const CKBehaviorContext &behcontext)
     }
 
     // we find the key
-    CKUINTPTR key = 0;
+    ArrayKey key;  // by hand
     int size = GetInputValue(array, beh, column, 0, key);
 
     // the insertion itself

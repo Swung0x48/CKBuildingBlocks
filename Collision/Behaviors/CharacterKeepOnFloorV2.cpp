@@ -315,14 +315,13 @@ int DoCharacterKeepOnFloorV2(const CKBehaviorContext &behcontext)
     beh->GetInputParameterValue(1, &offset);
 
     // we get the down velocity
-    VxVector *downvelocity;
     CKParameterOut *dvpout = beh->GetOutputParameter(4);
     if (!dvpout)
     {
         ctx->OutputToConsole("Character Keep On Floor V2 : Obsolete Version : please drag and drop the new one");
         return CKBR_PARAMETERERROR;
     }
-    downvelocity = (VxVector *)dvpout->GetWriteDataPtr(); // we get the output param
+    auto downvelocity = CKWrite<VxVector>(dvpout);  // by hand, // we get the output param
 
     if (beh->IsInputActive(1))
     { // WE GET BY THE OFF INPUT
@@ -352,7 +351,8 @@ int DoCharacterKeepOnFloorV2(const CKBehaviorContext &behcontext)
     beh->GetInputParameterValue(6, &weight);
 
     // we apply the gravity to the character
-    character->Translate(downvelocity);
+    VxVector down = *downvelocity;  // by hand
+    character->Translate(&down);
 
     downvelocity->y -= weight * behcontext.DeltaTime * 0.001f; // we apply the gravity
 

@@ -4,6 +4,7 @@
 // dependency on a runtime provider.
 #if __has_include(<reck2/CKSnapshotManager.h>)
 #include <reck2/CKSnapshotManager.h>
+#include "CKLent.h"
 #include <cstring>
 #include <type_traits>
 #include <vector>
@@ -135,7 +136,8 @@ CKSTRING Blocks(CKContext* ck, Archive& io, BlockList& list, Mine mine, Visit vi
 inline bool PlainBuffer(Archive& io, CKParameter* p) {
     if (!p || !io.Match(p->GetDataSize())) return false;
     const int n = p->GetDataSize();
-    if (io.out || io.loading) return io.Bytes(p->GetReadDataPtr(FALSE), n);
+    if (io.out) return io.good && (io.good = io.out->Write(CKRead<char>(p, FALSE).CStr(), n) != FALSE);  // by hand
+    if (io.loading) return io.Bytes(&CKEdit<char>(p, FALSE)[0], n);
     std::vector<unsigned char> scratch(n);
     return io.Bytes(scratch.data(), n);
 }

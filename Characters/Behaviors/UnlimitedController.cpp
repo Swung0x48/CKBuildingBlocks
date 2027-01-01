@@ -6,10 +6,11 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "UnlimitedParams.h"
+#include "../../CKLent.h"
 
 CKERROR CreateUnlimitedControllerBehaviorProto(CKBehaviorPrototype **pproto);
 int DoUnlimitedController(const CKBehaviorContext &behcontext);
-void CheckAnimations(CKContext *ctx, int count, UnlimitedParam *Params, const XObjectArray &array, CKCharacter *owner);
+void CheckAnimations(CKContext *ctx, int count, const CKLent<UnlimitedParam> &Params, const XObjectArray &array, CKCharacter *owner);
 CKERROR DaUCharacterCB(const CKBehaviorContext &behcontext);
 
 #define NOPARAM_VERSION 0x00010000
@@ -186,7 +187,7 @@ CKERROR DaUCharacterCB(const CKBehaviorContext &behcontext)
             beh->GetLocalParameterValue(UC_ANIMATIONS, &array);
             int count = 0;
 
-            UnlimitedParam *params = (UnlimitedParam *)beh->GetLocalParameterReadDataPtr(UC_PRIMARYDATA);
+            auto params = CKEditLocal<UnlimitedParam>(beh, UC_PRIMARYDATA);  // by hand
             beh->GetLocalParameterValue(UC_NBPRIMARYDATA, &count);
             int i;
             for (i = 0; i < count; ++i)
@@ -197,13 +198,13 @@ CKERROR DaUCharacterCB(const CKBehaviorContext &behcontext)
                 }
             }
 
-            params = (UnlimitedParam *)beh->GetLocalParameterReadDataPtr(UC_SECONDARYDATA);
+            auto params2 = CKEditLocal<UnlimitedParam>(beh, UC_SECONDARYDATA);  // by hand
             beh->GetLocalParameterValue(UC_NBSECONDARYDATA, &count);
             for (i = 0; i < count; ++i)
             {
-                if (!(params[i].ParameterMask & PARAM_ANIMATION_MASK) || (params[i].ParameterIndexes[PARAM_ANIMATION_INDEX] < 0))
+                if (!(params2[i].ParameterMask & PARAM_ANIMATION_MASK) || (params2[i].ParameterIndexes[PARAM_ANIMATION_INDEX] < 0))
                 { // use Animation index
-                    params[i].AnimationId = 0;
+                    params2[i].AnimationId = 0;
                 }
             }
         }
@@ -231,13 +232,12 @@ CKERROR DaUCharacterCB(const CKBehaviorContext &behcontext)
         beh->SetLocalParameterValue(UC_MSGROT, (void *)tab, 2 * sizeof(int));
 
         int count;
-        UnlimitedParam *params = NULL;
 
         XObjectArray *array = NULL;
         beh->GetLocalParameterValue(UC_ANIMATIONS, &array);
 
         //------------ Primary Animations
-        params = (UnlimitedParam *)beh->GetLocalParameterReadDataPtr(UC_PRIMARYDATA);
+        auto params = CKEditLocal<UnlimitedParam>(beh, UC_PRIMARYDATA);  // by hand
 
         beh->GetLocalParameterValue(UC_NBPRIMARYDATA, &count);
         if (params)
@@ -286,10 +286,10 @@ CKERROR DaUCharacterCB(const CKBehaviorContext &behcontext)
         }
 
         //----------- Secondary Animations
-        params = (UnlimitedParam *)beh->GetLocalParameterReadDataPtr(UC_SECONDARYDATA);
+        auto params2 = CKEditLocal<UnlimitedParam>(beh, UC_SECONDARYDATA);  // by hand
         beh->GetLocalParameterValue(UC_NBSECONDARYDATA, &count);
 
-        if (params)
+        if (params2)
         {
             for (int i = 0; i < count; i++)
             {
@@ -298,37 +298,37 @@ CKERROR DaUCharacterCB(const CKBehaviorContext &behcontext)
                 {
                     // Serialized numeric fields are little endian.
 #if defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
-                    ENDIANSWAP32(params[i].IndexAnimation);
-                    ENDIANSWAP32(params[i].StartFrame);
+                    ENDIANSWAP32(params2[i].IndexAnimation);
+                    ENDIANSWAP32(params2[i].StartFrame);
 
-                    ENDIANSWAP16(params[i].Align);
-                    ENDIANSWAP16(params[i].ParameterMask);
+                    ENDIANSWAP16(params2[i].Align);
+                    ENDIANSWAP16(params2[i].ParameterMask);
 
-                    ENDIANSWAP32(params[i].Msg);
-                    ENDIANSWAPFLOAT(params[i].fps);
-                    ENDIANSWAPFLOAT(params[i].warplength);
+                    ENDIANSWAP32(params2[i].Msg);
+                    ENDIANSWAPFLOAT(params2[i].fps);
+                    ENDIANSWAPFLOAT(params2[i].warplength);
 
-                    ENDIANSWAP16(params[i].flags);
-                    ENDIANSWAP16(params[i].LoopCount);
+                    ENDIANSWAP16(params2[i].flags);
+                    ENDIANSWAP16(params2[i].LoopCount);
 #endif
                 }
 
-                params[i].AnimationId = 0;
-                params[i].Msg = mm->AddMessageType(params[i].Message);
+                params2[i].AnimationId = 0;
+                params2[i].Msg = mm->AddMessageType(params2[i].Message);
                 if (beh->GetVersion() <= NOPARAM_VERSION)
                 { // Old version invalidate parameter indexes
                     for (int j = 0; j < 16; ++j)
-                        params[i].ParameterIndexes[j] = -1;
-                    params[i].ParameterMask = 0;
+                        params2[i].ParameterIndexes[j] = -1;
+                    params2[i].ParameterMask = 0;
                 }
-                if (!(params[i].ParameterMask & PARAM_ANIMATION_MASK)) {
-                    if (array && params[i].IndexAnimation >= 0)
+                if (!(params2[i].ParameterMask & PARAM_ANIMATION_MASK)) {
+                    if (array && params2[i].IndexAnimation >= 0)
                     {
-                        params[i].AnimationId = CKOBJID(array->GetObject(ctx, params[i].IndexAnimation));
+                        params2[i].AnimationId = CKOBJID(array->GetObject(ctx, params2[i].IndexAnimation));
                     }
                     else
                     {
-                        params[i].AnimationId = 0;
+                        params2[i].AnimationId = 0;
                     }
                 }
             }
@@ -348,13 +348,13 @@ CKERROR DaUCharacterCB(const CKBehaviorContext &behcontext)
         beh->GetLocalParameterValue(UC_ANIMATIONS, &array);
         int count = 0;
 
-        UnlimitedParam *params = (UnlimitedParam *)beh->GetLocalParameterReadDataPtr(UC_PRIMARYDATA);
+        auto params = CKEditLocal<UnlimitedParam>(beh, UC_PRIMARYDATA);  // by hand
         beh->GetLocalParameterValue(UC_NBPRIMARYDATA, &count);
         CheckAnimations(ctx, count, params, *array, (CKCharacter *)beh->GetOwner());
 
-        params = (UnlimitedParam *)beh->GetLocalParameterReadDataPtr(UC_SECONDARYDATA);
+        auto params2 = CKEditLocal<UnlimitedParam>(beh, UC_SECONDARYDATA);  // by hand
         beh->GetLocalParameterValue(UC_NBSECONDARYDATA, &count);
-        CheckAnimations(ctx, count, params, *array, (CKCharacter *)beh->GetOwner());
+        CheckAnimations(ctx, count, params2, *array, (CKCharacter *)beh->GetOwner());
 
         CKInterfaceManager *UIMan = (CKInterfaceManager *)behcontext.Context->GetManagerByGuid(INTERFACE_MANAGER_GUID);
         if (UIMan)
@@ -408,8 +408,6 @@ int DoUnlimitedController(const CKBehaviorContext &behcontext)
 
     XObjectArray *array = NULL;
     int i, count, count2;
-    UnlimitedParam *Params = NULL;
-    UnlimitedParam *Params2 = NULL;
     CKBOOL OnFloor, Rotates = FALSE;
     float RotateAngle;
     int RotateMsg[2];
@@ -424,8 +422,8 @@ int DoUnlimitedController(const CKBehaviorContext &behcontext)
     beh->GetLocalParameterValue(UC_ROTATES, &RotateAngle);
     beh->GetLocalParameterValue(UC_MSGROT, RotateMsg);
     beh->GetLocalParameterValue(UC_NBSECONDARYDATA, &count2);
-    Params = (UnlimitedParam *)beh->GetLocalParameterReadDataPtr(UC_PRIMARYDATA);
-    Params2 = (UnlimitedParam *)beh->GetLocalParameterReadDataPtr(UC_SECONDARYDATA);
+    auto Params = CKEditLocal<UnlimitedParam>(beh, UC_PRIMARYDATA);  // by hand
+    auto Params2 = CKEditLocal<UnlimitedParam>(beh, UC_SECONDARYDATA);  // by hand
 
     CheckAnimations(ctx, count, Params, *array, carac);
     CheckAnimations(ctx, count2, Params2, *array, carac);
@@ -706,7 +704,7 @@ int DoUnlimitedController(const CKBehaviorContext &behcontext)
 
 // Reconstruct indexes in UnlimitedParams so they match the cached animation ID
 // This function should only be called upon deletion of animations on this character
-void ReconstructIndexes(CKContext *ctx, int count, UnlimitedParam *Params, const XObjectArray &array)
+void ReconstructIndexes(CKContext *ctx, int count, const CKLent<UnlimitedParam> &Params, const XObjectArray &array)
 {
     for (int i = 0; i < count; ++i)
     {
@@ -735,7 +733,7 @@ void ReconstructIndexes(CKContext *ctx, int count, UnlimitedParam *Params, const
 // animation, if a deletion occurs on a animation
 // the animation array will be resized and indexes will become invalid
 // so we'll have to reconstruct the indexes
-void CheckAnimations(CKContext *ctx, int count, UnlimitedParam *Params, const XObjectArray &array, CKCharacter *owner)
+void CheckAnimations(CKContext *ctx, int count, const CKLent<UnlimitedParam> &Params, const XObjectArray &array, CKCharacter *owner)
 {
     for (int i = 0; i < count; ++i)
     {

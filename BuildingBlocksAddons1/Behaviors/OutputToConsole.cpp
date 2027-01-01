@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorOutputToConsoleDecl();
 CKERROR CreateOutputToConsoleProto(CKBehaviorPrototype **);
@@ -61,10 +62,7 @@ int OutputToConsole(const CKBehaviorContext &behcontext)
     beh->ActivateOutput(0);
 
     // string to display
-    CKSTRING string = NULL;
-    string = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
-    if (!string)
-        string = "";
+    auto string = CKReadInput<char>(beh, 0).Or("");  // by hand
 
     // display the target of the behavior before displaying the actual message
     CKBOOL outputOwner = FALSE;
@@ -83,13 +81,13 @@ int OutputToConsole(const CKBehaviorContext &behcontext)
             targetName = beo->GetName();
 
         if (beep)
-            behcontext.Context->OutputToConsoleExBeep("%s : %s", targetName, string);
+            behcontext.Context->OutputToConsoleExBeep("%s : %s", targetName, string.CStr());
         else
-            behcontext.Context->OutputToConsoleEx("%s : %s", targetName, string);
+            behcontext.Context->OutputToConsoleEx("%s : %s", targetName, string.CStr());
     }
     else
     {
-        behcontext.Context->OutputToConsole(string, beep);
+        behcontext.Context->OutputToConsole(string.CStr(), beep);
     }
 
     return CKBR_OK;

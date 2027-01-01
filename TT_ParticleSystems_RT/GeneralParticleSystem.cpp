@@ -10,6 +10,7 @@
 #include "CKAll.h"
 
 #include "GeneralParticleSystem.h"
+#include "../CKLent.h"
 
 static ParticleEmitter *GetParticleEmitter(CKBehavior *beh)
 {
@@ -18,12 +19,8 @@ static ParticleEmitter *GetParticleEmitter(CKBehavior *beh)
     CKParameterLocal *param = beh->GetLocalParameter(0);
     if (!param || param->GetDataSize() < static_cast<int>(sizeof(ParticleEmitter *)))
         return NULL;
-    void *data = param->GetReadDataPtr(FALSE);
-    if (!data)
-        return NULL;
-    ParticleEmitter *pe = NULL;
-    memcpy(&pe, data, sizeof(pe));
-    return pe;
+    auto pe = CKRead<ParticleEmitter *>(param, FALSE);  // by hand
+    return pe ? *pe : NULL;
 }
 
 static void SetParticleEmitter(CKBehavior *beh, ParticleEmitter *em)

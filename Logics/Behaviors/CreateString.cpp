@@ -80,7 +80,7 @@ int CreateString(const CKBehaviorContext &behcontext)
     auto delim = CKReadInput<char>(beh, 0).Or("");
 
     // We get the string
-    CKSTRING string = (CKSTRING)beh->GetOutputParameterWriteDataPtr(0);
+    auto string = CKWriteOutput<char>(beh, 0);  // by hand
 
     ///
     // Clear
@@ -98,7 +98,6 @@ int CreateString(const CKBehaviorContext &behcontext)
     // We create the string
     CKParameterIn *pin;
     CKParameter *pout;
-    CKSTRING format;
 
     char *paramstring = NULL;
     XString buffer;
@@ -112,18 +111,18 @@ int CreateString(const CKBehaviorContext &behcontext)
             continue;
 
         // We reformat
-        format = (CKSTRING)beh->GetLocalParameterReadDataPtr(i - 1);
+        auto format = CKReadLocal<char>(beh, i - 1);  // by hand
         if (format && (*format))
         {
             if (pout->GetGUID() == CKPGUID_INT)
             {
                 int v = 0;
                 pout->GetValue(&v);
-                int paramsize = snprintf(NULL, 0, format, v);
+                int paramsize = snprintf(NULL, 0, format.CStr(), v);
                 if (paramsize < 0)
                     paramsize = 0;
                 paramstring = new char[paramsize + 1];
-                snprintf(paramstring, paramsize + 1, format, v);
+                snprintf(paramstring, paramsize + 1, format.CStr(), v);
             }
             else
             {
@@ -131,11 +130,11 @@ int CreateString(const CKBehaviorContext &behcontext)
                 {
                     float v = 0;
                     pout->GetValue(&v);
-                    int paramsize = snprintf(NULL, 0, format, v);
+                    int paramsize = snprintf(NULL, 0, format.CStr(), v);
                     if (paramsize < 0)
                         paramsize = 0;
                     paramstring = new char[paramsize + 1];
-                    snprintf(paramstring, paramsize + 1, format, v);
+                    snprintf(paramstring, paramsize + 1, format.CStr(), v);
                 }
                 else
                 {
@@ -145,7 +144,7 @@ int CreateString(const CKBehaviorContext &behcontext)
                         XAP<char> paramtemp(new char[paramsize]);
                         pout->GetStringValue(paramtemp, FALSE);
                         CKSTRING source = &(*paramtemp);
-                        if (format[(int)strlen(format) - 1] != 's')
+                        if (format[(int)strlen(format.CStr()) - 1] != 's')
                         {
                             int formattedsize = snprintf(NULL, 0, "%s", source);
                             if (formattedsize < 0)
@@ -155,11 +154,11 @@ int CreateString(const CKBehaviorContext &behcontext)
                         }
                         else
                         {
-                            int formattedsize = snprintf(NULL, 0, format, source);
+                            int formattedsize = snprintf(NULL, 0, format.CStr(), source);
                             if (formattedsize < 0)
                                 formattedsize = 0;
                             paramstring = new char[formattedsize + 1];
-                            snprintf(paramstring, formattedsize + 1, format, source);
+                            snprintf(paramstring, formattedsize + 1, format.CStr(), source);
                         }
                     }
                     else
@@ -206,13 +205,11 @@ int CreateString(const CKBehaviorContext &behcontext)
             beh->ActivateInput(1, FALSE);
             beh->ActivateOutput(1);
 
-            if (!string)
-                string = "";
-            int size = (int)strlen(string) + buffer.Length() + 2;
+            int size = (int)strlen(string.CStr("")) + buffer.Length() + 2;
             char *temp = new char[size];
-            if (!beh->GetLocalParameter(0) || string[0] != '\0') // Old Version if no local param
+            if (!beh->GetLocalParameter(0) || string.CStr("")[0] != '\0') // Old Version if no local param
             {
-                snprintf(temp, size, "%s\n%s", string, buffer.CStr());
+                snprintf(temp, size, "%s\n%s", string.CStr(""), buffer.CStr());
             }
             else
             {

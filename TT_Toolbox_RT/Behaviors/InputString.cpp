@@ -7,6 +7,7 @@
 //////////////////////////////////
 #include "CKAll.h"
 #include "ToolboxGuids.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorInputStringDecl();
 CKERROR CreateInputStringProto(CKBehaviorPrototype **pproto);
@@ -236,7 +237,8 @@ int InputString(const CKBehaviorContext &behcontext)
     if (!local)
         return CKBR_PARAMETERERROR;
 
-    char *str = (char*)local->GetWriteDataPtr();
+    auto lent = CKWrite<char>(local);  // by hand: the editing works on a plain text, as long as this lives
+    char *str = lent ? &lent[0] : NULL;
     if (!str)
         return CKBR_PARAMETERERROR;
 
@@ -280,9 +282,8 @@ int InputString(const CKBehaviorContext &behcontext)
         beh->GetLocalParameterValue(LOCAL_KEYBREP, &keybrep);
         input->EnableKeyboardRepetition(keybrep);
         beh->ActivateInput(IN_ON, FALSE);
-        char *resetstr = (char*)beh->GetInputParameterReadDataPtr(PIN_STRING);
-        if (!resetstr)
-            resetstr = (char*)"";
+        auto resetlent = CKReadInput<char>(beh, PIN_STRING).Or("");  // by hand
+        const char *resetstr = resetlent.CStr();
         CKParameterOut *pout = beh->GetOutputParameter(POUT_STRINGWITHOUTCARET);
         pout->SetValue(resetstr, (int)strlen(resetstr) + 1);
 

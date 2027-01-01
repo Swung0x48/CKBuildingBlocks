@@ -365,9 +365,8 @@ int Sky(const CKBehaviorContext &behcontext)
         CKDWORD flags = ent->GetMoveableFlags();
         ent->SetMoveableFlags(flags | VX_MOVEABLE_NOZBUFFERTEST | VX_MOVEABLE_NOZBUFFERWRITE);
 
-        Effect_ProjMat *efp_ptr = (Effect_ProjMat *)beh->GetLocalParameterReadDataPtr(SKY_AROUND);
-        ent->AddPreRenderCallBack(SkyPreRenderCallback, efp_ptr);
-        ent->AddPostRenderCallBack(SkyPostRenderCallback, efp_ptr);
+        ent->AddPreRenderCallBack(SkyPreRenderCallback, beh);  // by hand: the callback gets the behavior and asks for the record each time
+        ent->AddPostRenderCallBack(SkyPostRenderCallback, beh);  // by hand: the callback gets the behavior and asks for the record each time
     }
 
     auto efp_ptr = CKReadLocal<Effect_ProjMat>(beh, SKY_AROUND);
@@ -469,12 +468,12 @@ CKERROR SkyCallBack(const CKBehaviorContext &behcontext)
     case CKM_BEHAVIORRESET:
     case CKM_BEHAVIORDEACTIVATESCRIPT:
     {
-        Effect_ProjMat *efp_ptr = (Effect_ProjMat *)beh->GetLocalParameterReadDataPtr(SKY_AROUND);
+        auto efp_ptr = CKReadLocal<Effect_ProjMat>(beh, SKY_AROUND);  // by hand
         CK3dEntity *ent = efp_ptr->entity;
         if (ent)
         {
-            ent->RemovePreRenderCallBack(SkyPreRenderCallback, efp_ptr);
-            ent->RemovePostRenderCallBack(SkyPostRenderCallback, efp_ptr);
+            ent->RemovePreRenderCallBack(SkyPreRenderCallback, beh);  // by hand: the callback gets the behavior and asks for the record each time
+            ent->RemovePostRenderCallBack(SkyPostRenderCallback, beh);  // by hand: the callback gets the behavior and asks for the record each time
             CKDestroyObject(ent);
         }
 
@@ -522,24 +521,24 @@ CKERROR SkyCallBack(const CKBehaviorContext &behcontext)
     break;
     case CKM_BEHAVIORPAUSE:
     {
-        Effect_ProjMat *efp_ptr = (Effect_ProjMat *)beh->GetLocalParameterReadDataPtr(SKY_AROUND);
+        auto efp_ptr = CKReadLocal<Effect_ProjMat>(beh, SKY_AROUND);  // by hand
         CK3dEntity *ent = efp_ptr->entity;
         if (ent)
         {
-            ent->RemovePreRenderCallBack(SkyPreRenderCallback, efp_ptr);
-            ent->RemovePostRenderCallBack(SkyPostRenderCallback, efp_ptr);
+            ent->RemovePreRenderCallBack(SkyPreRenderCallback, beh);  // by hand: the callback gets the behavior and asks for the record each time
+            ent->RemovePostRenderCallBack(SkyPostRenderCallback, beh);  // by hand: the callback gets the behavior and asks for the record each time
         }
     }
     break;
     case CKM_BEHAVIORRESUME:
     {
-        Effect_ProjMat *efp_ptr = (Effect_ProjMat *)beh->GetLocalParameterReadDataPtr(SKY_AROUND);
+        auto efp_ptr = CKReadLocal<Effect_ProjMat>(beh, SKY_AROUND);  // by hand
         CK3dEntity *ent = efp_ptr->entity;
         if (ent)
         {
             if (efp_ptr->is_on)
-                ent->AddPreRenderCallBack(SkyPreRenderCallback, efp_ptr);
-            ent->AddPostRenderCallBack(SkyPostRenderCallback, efp_ptr);
+                ent->AddPreRenderCallBack(SkyPreRenderCallback, beh);  // by hand: the callback gets the behavior and asks for the record each time
+            ent->AddPostRenderCallBack(SkyPostRenderCallback, beh);  // by hand: the callback gets the behavior and asks for the record each time
         }
     }
     break;
@@ -559,7 +558,7 @@ CKERROR SkyCallBack(const CKBehaviorContext &behcontext)
 int SkyPreRenderCallback(CKRenderContext *dev, CKRenderObject *obj, void *arg)
 {
     CK3dEntity *mov = (CK3dEntity *)obj;
-    Effect_ProjMat *efp = (Effect_ProjMat *)arg;
+    auto efp = CKEditLocal<Effect_ProjMat>((CKBehavior *)arg, SKY_AROUND);  // by hand
     if (!efp)
         return CKBR_PARAMETERERROR;
 
@@ -599,7 +598,7 @@ int SkyPreRenderCallback(CKRenderContext *dev, CKRenderObject *obj, void *arg)
 
 int SkyPostRenderCallback(CKRenderContext *dev, CKRenderObject *obj, void *arg)
 {
-    Effect_ProjMat *efp = (Effect_ProjMat *)arg;
+    auto efp = CKReadLocal<Effect_ProjMat>((CKBehavior *)arg, SKY_AROUND);  // by hand
     dev->SetProjectionTransformationMatrix(efp->projmat);
 
     return 0;

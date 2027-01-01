@@ -48,8 +48,7 @@ CKERROR DaSyncCharacterCB(const CKBehaviorContext &behcontext)
     {
     case CKM_BEHAVIORCREATE:
     {
-        auto Info = CKReadLocal<CKBYTE>(beh, 1);
-        CKDWORD *val = (CKDWORD *)Info;
+        auto val = CKReadLocal<CKDWORD>(beh, 1);  // by hand
         if (*val == 0)
         {
             CKDWORD Params[2];

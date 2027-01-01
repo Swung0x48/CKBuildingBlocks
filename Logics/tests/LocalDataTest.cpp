@@ -1,6 +1,14 @@
 #include "../../tests/BehaviorTest.h"
 #include <stddef.h>
 #include <string.h>
+#include "../../CKLent.h"
+
+// A handle cannot be kept, and what was lent for reading cannot be written.
+static_assert(!std::is_copy_constructible_v<CKLent<int>> && !std::is_move_constructible_v<CKLent<int>>);
+static_assert(!std::is_copy_assignable_v<CKLent<int>> && !std::is_move_assignable_v<CKLent<int>>);
+static_assert(!std::is_convertible_v<CKLent<int>, int *> && !std::is_constructible_v<int *, CKLent<int>>);
+static_assert(std::is_assignable_v<decltype(*std::declval<CKLent<int>>()), int>);
+static_assert(!std::is_assignable_v<decltype(*std::declval<CKLent<const int>>()), int>);
 
 CKERROR CreateCalculatorProto(CKBehaviorPrototype **);
 CKERROR CreateDoOperaProto(CKBehaviorPrototype **);

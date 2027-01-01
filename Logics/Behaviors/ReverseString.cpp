@@ -60,7 +60,7 @@ int ReverseString(const CKBehaviorContext &behcontext)
 
     beh->ActivateInput(0, FALSE);
 
-    auto string = CKReadInput<char>(beh, 0);
+    auto string = CKEditInput<char>(beh, 0);  // by hand: it turns the input itself around
     int len, i, lim;
     char tmp;
 

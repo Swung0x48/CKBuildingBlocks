@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorSwitchOnParameterDecl();
 CKERROR CreateSwitchOnParameterProto(CKBehaviorPrototype **);
@@ -89,8 +90,7 @@ int SwitchOnParameter(const CKBehaviorContext &behcontext)
     int tester_type = pin->GetType(); // we get the Type of the tester
     CKParameter *real = NULL;
     real = pin->GetRealSource();
-    void *tester_ptr = NULL; // we get the Ptr  of the tester
-    tester_ptr = real->GetReadDataPtr();
+    auto tester = CKRead<char>(real); // we get the Ptr  of the tester  // by hand
     int tester_size = real->GetDataSize(); // we get the Size of the tester
 
     float epsilon = 0.0f;
@@ -101,7 +101,6 @@ int SwitchOnParameter(const CKBehaviorContext &behcontext)
     CKParameterType boolType = behcontext.ParameterManager->ParameterGuidToType(CKPGUID_BOOL);
     CKBOOL derivedFromFloat = behcontext.ParameterManager->IsDerivedFrom(tester_type, floatType);
 
-    void *param_ptr;
     for (int i = 1; i < count_param_in; ++i)
     {
         pin = NULL;
@@ -115,12 +114,13 @@ int SwitchOnParameter(const CKBehaviorContext &behcontext)
             real = NULL;
             if ((real = pin->GetRealSource()))
             {
-                param_ptr = real->GetReadDataPtr();
+                auto param = CKRead<char>(real);  // by hand
 
                 if (derivedFromFloat && (epsilon != 0.0f))
                 {
-                    float t = *(float *)tester_ptr;
-                    float p = *(float *)param_ptr;
+                    float t, p;
+                    memcpy(&t, tester.CStr(), sizeof(t));
+                    memcpy(&p, param.CStr(), sizeof(p));
 
                     if ((p >= (t - epsilon)) && (p < (t + epsilon)))
                     {
@@ -133,7 +133,7 @@ int SwitchOnParameter(const CKBehaviorContext &behcontext)
                 {
                     if (tester_type == stringType) // Particular case : string (the buffer can be longer than the string itself)
                     {
-                        if (!strcmp((CKSTRING)param_ptr, (CKSTRING)tester_ptr))
+                        if (!strcmp(param.CStr(), tester.CStr()))
                         {
                             beh->ActivateInput(0, FALSE);
                             beh->ActivateOutput(i);
@@ -144,8 +144,9 @@ int SwitchOnParameter(const CKBehaviorContext &behcontext)
                     {
                         if (tester_type == boolType)
                         {
-                            CKBOOL t = *(CKBOOL *)tester_ptr;
-                            CKBOOL p = *(CKBOOL *)param_ptr;
+                            CKBOOL t, p;
+                            memcpy(&t, tester.CStr(), sizeof(t));
+                            memcpy(&p, param.CStr(), sizeof(p));
                             if (p)
                                 p = TRUE;
                             if (t)
@@ -160,7 +161,7 @@ int SwitchOnParameter(const CKBehaviorContext &behcontext)
                         }
                         else
                         {
-                            if (!memcmp(param_ptr, tester_ptr, tester_size))
+                            if (!memcmp(param.CStr(), tester.CStr(), tester_size))
                             {
                                 beh->ActivateInput(0, FALSE);
                                 beh->ActivateOutput(i);

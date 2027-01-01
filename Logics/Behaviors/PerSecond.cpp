@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorPerSecondDecl();
 CKERROR CreatePerSecondProto(CKBehaviorPrototype **);
@@ -79,7 +80,6 @@ int PerSecond(const CKBehaviorContext &behcontext)
     CKParameterOut *pout;
     CKParameter *param;
     const int pOutCount = beh->GetOutputParameterCount();
-    float *fpout, *fpin;
 
     int a, b;
 
@@ -89,18 +89,16 @@ int PerSecond(const CKBehaviorContext &behcontext)
         param = beh->GetInputParameter(b)->GetRealSource();
         if (!param)
             continue;
-        fpin = (float *)param->GetReadDataPtr();
+        auto fpin = CKRead<float>(param);  // by hand
 
         pout = beh->GetOutputParameter(b);
-        fpout = (float *)pout->GetWriteDataPtr();
+        auto fpout = CKWrite<float>(pout);  // by hand
 
         const int fsize = pout->GetDataSize() >> 2;
 
         for (a = 0; a < fsize; ++a)
         {
-            *fpout = *fpin * delta;
-            ++fpin;
-            ++fpout;
+            fpout[a] = fpin[a] * delta;
         }
 
         pout->DataChanged();

@@ -285,14 +285,13 @@ CKERROR SkyAroundCubeMapCallBackObject(const CKBehaviorContext &behcontext)
         efp.cube = ent;     // and we put the cube in the local structure
         efp.is_on = FALSE;  // we tell that the cube is not visible by default
         beh->SetLocalParameterValue(0, &efp, sizeof(Effect_ProjMat));
-        Effect_ProjMat *efp_ptr = (Effect_ProjMat *)beh->GetLocalParameterReadDataPtr(0);
-        efp_ptr->beh = beh;
+        CKEditLocal<Effect_ProjMat>(beh, 0)->beh = beh;  // by hand
 
         //--------------------------------------  Pre-Render CallBack
-        ent->AddPreRenderCallBack(prerenderCM, efp_ptr);
+        ent->AddPreRenderCallBack(prerenderCM, beh);
 
         //--------------------------------------  postrenderCM CallBack
-        ent->AddPostRenderCallBack(postrenderCM, efp_ptr);
+        ent->AddPostRenderCallBack(postrenderCM, beh);  // by hand: the callback gets the behavior and asks for the record each time
 
         //--------------------------------------  Pickable or not
         ent->SetPickable(FALSE);
@@ -400,7 +399,7 @@ CKERROR SkyAroundCubeMapCallBackObject(const CKBehaviorContext &behcontext)
 int prerenderCM(CKRenderContext *dev, CKRenderObject *obj, void *arg)
 {
     CK3dEntity *mov = (CK3dEntity *)obj;
-    Effect_ProjMat *efp = (Effect_ProjMat *)arg;
+    auto efp = CKEditLocal<Effect_ProjMat>((CKBehavior *)arg, 0);  // by hand
     if (!efp)
         return CKBR_PARAMETERERROR;
 
@@ -452,7 +451,7 @@ int prerenderCM(CKRenderContext *dev, CKRenderObject *obj, void *arg)
 int postrenderCM(CKRenderContext *dev, CKRenderObject *obj, void *arg)
 {
     CK3dEntity *mov = (CK3dEntity *)obj;
-    Effect_ProjMat *efp = (Effect_ProjMat *)arg;
+    auto efp = CKEditLocal<Effect_ProjMat>((CKBehavior *)arg, 0);  // by hand
 
     dev->SetProjectionTransformationMatrix(efp->projmat);
 

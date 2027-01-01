@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorGetSpecialParameterInfoDecl();
 CKERROR CreateGetSpecialParameterInfoProto(CKBehaviorPrototype **);
@@ -53,7 +54,7 @@ int GetSpecialParameterInfo(const CKBehaviorContext &behcontext)
     beh->ActivateInput(0, FALSE);
     beh->ActivateOutput(0);
 
-    XString fileName = (char *)beh->GetInputParameterReadDataPtr(0);
+    XString fileName = CKReadInput<char>(beh, 0).CStr();  // by hand
 
     FILE *file = fopen(fileName.Str(), "wt");
 

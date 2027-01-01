@@ -7,6 +7,7 @@
 /////////////////////////////////////////////////////
 
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorTestDecl();
 CKERROR CreateTestProto(CKBehaviorPrototype **);
@@ -237,10 +238,9 @@ int Test(const CKBehaviorContext &behcontext)
 
     //____________________________/ Get Inputs
     float val[2] = {0.0f, 0.0f};
-    CKSTRING str[2] = {0, 0};
     CKGUID guid;
     bool string = false;
-    for (int a = 0; a < 2; a++)
+    auto input = [&](int a) -> CKLent<const char>  // by hand
     {
         CKParameterIn *pin = beh->GetInputParameter(a + 1);
         guid = pin->GetGUID();
@@ -248,8 +248,8 @@ int Test(const CKBehaviorContext &behcontext)
         {
             if (guid == CKPGUID_STRING)
             {
-                str[a] = (CKSTRING)pin->GetReadDataPtr();
                 string |= true;
+                return CKRead<char>(pin);
             }
             else
             {
@@ -269,7 +269,10 @@ int Test(const CKBehaviorContext &behcontext)
         {
             pin->GetValue(&val[a]);
         }
-    }
+        return {};
+    };
+    auto str0 = input(0);
+    auto str1 = input(1);
 
     //____________________________/ Process Test
     if (op > 0)
@@ -282,7 +285,7 @@ int Test(const CKBehaviorContext &behcontext)
         }
         else
         {
-            k = string_fcttabtest[op - 1](str[0], str[1]);
+            k = string_fcttabtest[op - 1](str0.CStr(), str1.CStr());
         }
 
         if (k)

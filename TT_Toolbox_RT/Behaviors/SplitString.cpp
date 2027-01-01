@@ -9,6 +9,7 @@
 #include "ToolboxGuids.h"
 
 #include <string.h>
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorTTSplitStringDecl();
 CKERROR CreateTTSplitStringProto(CKBehaviorPrototype **pproto);
@@ -59,14 +60,13 @@ int TTSplitString(const CKBehaviorContext &behcontext)
     beh->ActivateInput(0, FALSE);
     beh->ActivateOutput(0, TRUE);
 
-    CKSTRING text = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
+    auto text = CKReadInput<char>(beh, 0);  // by hand
     if (!text)
         return CKBR_OK;
 
-    const char *str = text;
-    const char *delim = (const char *)beh->GetInputParameterReadDataPtr(1);
-    if (!delim || *delim == '\0')
-        delim = " ";
+    const char *str = text.CStr();
+    auto given = CKReadInput<char>(beh, 1);  // by hand
+    const char *delim = given && *given != '\0' ? given.CStr() : " ";
 
     size_t delimLen = strlen(delim);
     int elements = 0;

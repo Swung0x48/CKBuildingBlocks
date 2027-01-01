@@ -225,7 +225,7 @@ CKERROR DoOperaCallBack(const CKBehaviorContext &behcontext)
             else
                 resg = CKPGUID_NONE;
 
-            A_LocalOpStruct *opstructtmp = (A_LocalOpStruct *)beh->GetLocalParameterReadDataPtr(0);
+            auto opstructtmp = CKEditLocal<A_LocalOpStruct>(beh, 0);  // by hand
             opstructtmp->opfct = pMgr->GetOperationFunction(opg, resg, i1g, i2g);
             if (!opstructtmp->opfct)
             {
@@ -234,7 +234,7 @@ CKERROR DoOperaCallBack(const CKBehaviorContext &behcontext)
             }
             else
                 opstructtmp->swap = FALSE;
-            beh->SetLocalParameterValue(0, opstructtmp);
+            beh->SetLocalParameterValue(0, &opstructtmp[0]);
 
             //___________________ Update Local Parameter
             int *ptr = (int *)&opg;

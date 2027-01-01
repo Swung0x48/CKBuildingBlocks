@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorSplitStringDecl();
 CKERROR CreateSplitStringProto(CKBehaviorPrototype **);
@@ -75,17 +76,16 @@ int SplitString(const CKBehaviorContext &behcontext)
     beh->ActivateOutput(0);
 
     // We get the string
-    char *string = (char*)beh->GetInputParameterReadDataPtr(0);
-    if (!string)
+    auto input = CKReadInput<char>(beh, 0);  // by hand
+    if (!input)
         return CKBR_OK;
 
     // we have to test is the input is not the same than one of the output
-    string = CKStrdup(string);
+    char *string = CKStrdup(input.CStr());
 
     // We get the in
-    CKSTRING delim = (CKSTRING)beh->GetInputParameterReadDataPtr(1);
-    if (!delim)
-        delim = " ";
+    auto given = CKReadInput<char>(beh, 1);  // by hand
+    CKSTRING delim = given.CStr(" ");
     if (*delim == '\0')
         delim = " ";
     int delimsize = (int)strlen(delim);

@@ -11,7 +11,25 @@ CKERROR ArrayLineOutputCallBack(const CKBehaviorContext &behcontext);
 
 void ReadInputParameters(CKDataArray *array, CKDataRow *it, CKBehavior *beh, int firstinputindex);
 
-int GetInputValue(CKDataArray *array, CKBehavior *beh, int column, int pindex, CKUINTPTR &key);
+// The value to look for, as CKDataArray takes it. It wants the address of a text or a parameter's value: of a copy, since
+// the parameter's own is lent for a moment only.
+struct ArrayKey
+{
+    CKUINTPTR value;
+    XArray<char> copy;
+
+    ArrayKey() : value(0) {}
+    void Copy(const char *from, int size)
+    {
+        copy.Resize(size);
+        if (size > 0)
+            memcpy(copy.Begin(), from, size);
+        value = (CKUINTPTR)copy.Begin();
+    }
+    operator CKUINTPTR() const { return value; }
+};
+
+int GetInputValue(CKDataArray *array, CKBehavior *beh, int column, int pindex, ArrayKey &key);
 
 void WriteOutputParameters(CKDataArray *array, CKDataRow *it, CKBehavior *beh, int firstoutputindex);
 

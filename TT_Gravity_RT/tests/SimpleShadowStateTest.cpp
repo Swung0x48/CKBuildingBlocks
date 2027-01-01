@@ -25,8 +25,8 @@ static bool Check(CKContext *context)
     saved->StartRead();
     CKERROR result = CKReadObjectState(local, saved);
     DeleteCKStateChunk(saved);
-    auto *restored = SimpleShadowStruct::Get(local, 12);
-    return result == CK_OK && restored && !std::memcmp(restored, &data, sizeof(data)) &&
+    auto restored = SimpleShadowStruct::Get(local, 12);
+    return result == CK_OK && restored && !std::memcmp(&restored[0], &data, sizeof(data)) &&
            !SimpleShadowStruct::Get(local, 13);
 }
 

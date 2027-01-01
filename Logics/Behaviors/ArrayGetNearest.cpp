@@ -82,14 +82,14 @@ int ArrayGetNearest(const CKBehaviorContext &behcontext)
     int column = 0;
     beh->GetInputParameterValue(0, &column);
 
-    CKUINTPTR key = 0;
+    ArrayKey key;  // by hand
 
     // we find the key
     int size = GetInputValue(array, beh, column, 1, key);
 
     // the search itself
     int row = -1;
-    array->GetNearest(column, &key, row);
+    array->GetNearest(column, &key.value, row);
 
     CKDataRow *it = array->GetRow(row);
 

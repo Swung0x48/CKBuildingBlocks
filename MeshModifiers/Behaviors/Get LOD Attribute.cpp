@@ -71,7 +71,7 @@ int GetLODAttribute(const CKBehaviorContext &behcontext)
     // Set IO states
     beh->ActivateInput(0, FALSE);
 
-    LODOptions *lo = lm->GetLOD(ent);
+    auto lo = lm->GetLOD(ent);
     if (!lo)
     {
         beh->ActivateOutput(1); // Not Found

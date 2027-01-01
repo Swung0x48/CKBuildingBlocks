@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorCutStringDecl();
 CKERROR CreateCutStringProto(CKBehaviorPrototype **);
@@ -68,11 +69,11 @@ int CutString(const CKBehaviorContext &behcontext)
     beh->ActivateOutput(0);
 
     // We get the string
-    CKSTRING string = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
+    auto string = CKReadInput<char>(beh, 0);  // by hand
     if (!string)
         return CKBR_OK;
 
-    int len = (int)strlen(string);
+    int len = (int)strlen(string.CStr());
 
     // We get the string
     CKParameterOut *pout = beh->GetOutputParameter(0);
@@ -102,7 +103,7 @@ int CutString(const CKBehaviorContext &behcontext)
         pout->SetValue(NULL, cutlen + 1);
     }
 
-    char *result = (char*)pout->GetWriteDataPtr();
+    auto result = CKWrite<char>(pout);  // by hand
     if (cutstart < 0)
     {
         cutlen += cutstart;
@@ -114,8 +115,8 @@ int CutString(const CKBehaviorContext &behcontext)
         *result = 0;
     else
     {
-        strncpy(result, string + cutstart, cutlen);
-        *(result + cutlen) = 0;
+        strncpy(&result[0], string.CStr() + cutstart, cutlen);
+        result[cutlen] = 0;
     }
 
     pout->DataChanged();

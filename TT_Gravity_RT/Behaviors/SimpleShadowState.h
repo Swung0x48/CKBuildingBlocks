@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 struct SimpleShadowStruct
 {
@@ -24,15 +25,13 @@ struct SimpleShadowStruct
     }
 
     // A copied local must never release the original block's material.
-    static SimpleShadowStruct *Get(CKParameterLocal *local, CK_ID block)
+    static CKLent<SimpleShadowStruct> Get(CKParameterLocal *local, CK_ID block)
     {
         if (!local || local->GetDataSize() != sizeof(SimpleShadowStruct) || local->GetGUID() != CKPGUID_VOIDBUF)
-            return nullptr;
-        auto *data = static_cast<SimpleShadowStruct *>(local->GetWriteDataPtr());
-        if (!data || data->owner != block || !data->matID ||
-            data->nb_floors_under < 0 || data->nb_floors_under > MaxFloors)
-            return nullptr;
-        return data;
+            return {};
+        return CKWrite<SimpleShadowStruct>(local).If([=](const SimpleShadowStruct &data) {  // by hand
+            return data.owner == block && data.matID && data.nb_floors_under >= 0 && data.nb_floors_under <= MaxFloors;
+        });
     }
 };
 

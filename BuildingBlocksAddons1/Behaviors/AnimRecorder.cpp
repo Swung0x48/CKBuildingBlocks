@@ -90,7 +90,7 @@ public:
     int framestep;               // step (increment for FPS)
     int objcount;                // 1 if entity, N if group
 
-    void SetObjAnim(int a, char *anim_name, CK3dEntity *ent, CKContext *ctx)
+    void SetObjAnim(int a, const char *anim_name, CK3dEntity *ent, CKContext *ctx)
     {
         anim[a] = (CKObjectAnimation *)ctx->GetObjectByNameAndClass(anim_name, CKCID_OBJECTANIMATION, NULL);
         if (!anim[a])
@@ -107,7 +107,7 @@ public:
         }
     }
 
-    void SetKeyedAnim(char *anim_name, CKGroup *grp, CKContext *ctx)
+    void SetKeyedAnim(const char *anim_name, CKGroup *grp, CKContext *ctx)
     {
         if (!grp)
             return;

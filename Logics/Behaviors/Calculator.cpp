@@ -553,11 +553,11 @@ int Calculator(const CKBehaviorContext& behcontext)
 	
 	int retval;  
   auto expression = CKReadInput<char>(beh, 0);
-  char *local_expr = (char*) beh->GetLocalParameterReadDataPtr(0);
+  auto local_expr = CKReadLocal<char>(beh, 0);  // by hand
   
-  Node_Total_Struct *nts = (Node_Total_Struct*) beh->GetLocalParameterReadDataPtr(1);
+  auto nts = CKEditLocal<Node_Total_Struct>(beh, 1);  // by hand
   
-  if( strcmp( local_expr, expression.CStr() ) ){ // If String has changed
+  if( strcmp( local_expr.CStr(), expression.CStr() ) ){ // If String has changed
     
     delete[] nts->node_stack;
     nts->node_stack = NULL;
@@ -626,7 +626,7 @@ CKERROR CalculatorCallBack(const CKBehaviorContext& behcontext)
     
   case CKM_BEHAVIORDELETE:
     {
-      auto nts = CKReadLocal<Node_Total_Struct>(beh, 1);
+      auto nts = CKEditLocal<Node_Total_Struct>(beh, 1);  // by hand
       if( nts )	  {
 		  delete[] nts->node_stack;
 		  nts->node_stack = NULL;
@@ -709,7 +709,7 @@ char *remove_space(char *str){
 //           CREATION_ERROR if syntax error
 //           RUNTIME_ERROR  if runtime error
 //
-int CreateNodeStack(char *line, Node_Total_Struct *nts, CKBehavior *beh){
+int CreateNodeStack(char *line, const CKLent<Node_Total_Struct> &nts, CKBehavior *beh){
   
   Node arg;
   char *ptr = line, *str, *endptr;
@@ -982,7 +982,7 @@ int PrecedenceOfLastPut(void){
 bool TransferCalculator(CKBehavior* b, ckbb::Archive& io) {
     auto* p = b->GetLocalParameter(1);
     if (!p || p->GetDataSize() != sizeof(Node_Total_Struct)) return false;
-    auto* stack = static_cast<Node_Total_Struct*>(p->GetReadDataPtr(FALSE));
+    auto stack = CKEdit<Node_Total_Struct>(p, FALSE);  // by hand
     if (!stack) return false;
     int n = stack->nb_node;
     if (!io.Read(n) || n < 0 || n > int(sizeof(node_stack) / sizeof(Node))) return false;

@@ -2,6 +2,7 @@
 #include <string.h>
 #include <ctype.h>
 #include <math.h>
+#include "../../CKLent.h"
 
 #define SUCCESS          0
 #define CREATION_ERROR  -1
@@ -95,6 +96,6 @@ Operation       *GetOp(char*);
 int              Precedence(int);
 int              PrecedenceOfLastPut(void);
 int              EvalNode(float *value, int *type);
-int              CreateNodeStack(char*, Node_Total_Struct*, CKBehavior*);
+int              CreateNodeStack(char*, const CKLent<Node_Total_Struct>&, CKBehavior*);
 char            *remove_space(char*);
 

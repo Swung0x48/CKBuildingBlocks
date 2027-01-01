@@ -3,6 +3,7 @@
 //
 #include "CKAll.h"
 #include "../SnapshotLocals.h"
+#include "../CKLent.h"
 
 #if CKBB_SNAPSHOTS
 bool TransferCalculator(CKBehavior*, ckbb::Archive&);
@@ -23,7 +24,7 @@ CKSTRING ckbb::Locals::Operations(Archive& io) {
             auto* local = functions_[i];
             const int size = local ? local->GetDataSize() : -1;
             if (size && size != sizeof(now)) return "operation without a binding";
-            if (size) std::memcpy(&now, local->GetReadDataPtr(FALSE), sizeof(now));
+            if (size) std::memcpy(&now, CKRead<char>(local, FALSE).CStr(), sizeof(now));
             bindings_.push_back({operations_.blocks[i].id, now.function != nullptr, now.swap});
         }
     }

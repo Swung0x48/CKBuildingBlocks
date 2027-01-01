@@ -648,13 +648,13 @@ void CreateOutputParameters(CKDataArray *array, CKBehavior *beh, int firstoutput
     }
 }
 
-int GetInputValue(CKDataArray *array, CKBehavior *beh, int column, int pindex, CKUINTPTR &key)
+int GetInputValue(CKDataArray *array, CKBehavior *beh, int column, int pindex, ArrayKey &key)
 {
     CKParameterIn *pin = beh->GetInputParameter(pindex);
     if (!pin)
         return 0;
 
-    key = 0;
+    key.value = 0;
 
     switch (array->GetColumnType(column))
     {
@@ -662,7 +662,7 @@ int GetInputValue(CKDataArray *array, CKBehavior *beh, int column, int pindex, C
     {
         if (pin->GetGUID() == CKPGUID_INT)
         {
-            pin->GetValue(&key);
+            pin->GetValue(&key.value);
         }
     }
     break;
@@ -670,7 +670,7 @@ int GetInputValue(CKDataArray *array, CKBehavior *beh, int column, int pindex, C
     {
         if (pin->GetGUID() == CKPGUID_FLOAT)
         {
-            pin->GetValue(&key);
+            pin->GetValue(&key.value);
         }
     }
     break;
@@ -681,8 +681,9 @@ int GetInputValue(CKDataArray *array, CKBehavior *beh, int column, int pindex, C
             auto s = CKRead<char>(pin);
             if (s)
             {
-                key = (CKUINTPTR)s;
-                return (int)strlen(s.CStr()) + 1;
+                const int size = (int)strlen(s.CStr()) + 1;  // by hand
+                key.Copy(s.CStr(), size);
+                return size;
             }
         }
     }
@@ -691,7 +692,7 @@ int GetInputValue(CKDataArray *array, CKBehavior *beh, int column, int pindex, C
     {
         if (pin->GetGUID() == CKPGUID_BEOBJECT)
         {
-            pin->GetValue(&key);
+            pin->GetValue(&key.value);
         }
     }
     break;
@@ -699,8 +700,11 @@ int GetInputValue(CKDataArray *array, CKBehavior *beh, int column, int pindex, C
     {
         if (pin->GetGUID() == array->GetColumnParameterGuid(column))
         {
-            key = (CKUINTPTR)pin->GetReadDataPtr();
-            return (pin->GetRealSource())->GetDataSize();
+            auto data = CKRead<char>(pin);  // by hand
+            const int size = (pin->GetRealSource())->GetDataSize();
+            if (data)
+                key.Copy(data.CStr(), size);
+            return size;
         }
     }
     break;

@@ -106,7 +106,7 @@ int BlurObject(const CKBehaviorContext &behcontext)
 
         ent->ModifyMoveableFlags(VX_MOVEABLE_RENDERLAST, 0);
 
-        ent->SetRenderCallBack(rendercallback, beh->GetLocalParameterReadDataPtr(0));
+        ent->SetRenderCallBack(rendercallback, beh);  // by hand: the callback gets the behavior and asks for the record each time
     }
 
     if (beh->IsInputActive(0))
@@ -230,10 +230,10 @@ int rendercallback(CKRenderContext *rc, CKRenderObject *obj, void *arg)
 
     CK3dEntity *ent = (CK3dEntity *)obj;
 
-    VAR_MAT *var_mat = (VAR_MAT *)arg;
+    auto var_mat = CKReadLocal<VAR_MAT>((CKBehavior *)arg, 0);  // by hand
 
     int n = var_mat->n;
-    VxMatrix *tab = var_mat->tab;
+    const VxMatrix *tab = var_mat->tab;
 
     CKMesh *mesh = ent->GetCurrentMesh();
 

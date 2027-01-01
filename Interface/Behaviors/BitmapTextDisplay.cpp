@@ -26,29 +26,32 @@ static void AppendBitmapTextParameter(XString &buffer, CKParameter *param, XArra
     if (!param)
         return;
 
-    const char *text = NULL;
     char localBuffer[256];
 
     if (param->GetGUID() == CKPGUID_STRING)
     {
-        text = (const char *)param->GetReadDataPtr(TRUE);
+        auto text = CKRead<char>(param, TRUE);  // by hand
         if (!text || !*text)
             return;
 
-        if (replaceCarriageReturns && strchr(text, '|'))
+        if (prependSpace)
+            buffer << " ";
+        if (replaceCarriageReturns && strchr(text.CStr(), '|'))
         {
-            const size_t length = strlen(text) + 1;
+            const size_t length = strlen(text.CStr()) + 1;
             char *mutableText = localBuffer;
             if (length > sizeof(localBuffer))
             {
                 scratch.Resize((int)length);
                 mutableText = scratch.Begin();
             }
-            memcpy(mutableText, text, length);
+            memcpy(mutableText, text.CStr(), length);
             for (char *foundcr = strchr(mutableText, '|'); foundcr; foundcr = strchr(foundcr, '|'))
                 *foundcr = '\n';
-            text = mutableText;
+            buffer << mutableText;
         }
+        else
+            buffer << text.CStr();
     }
     else
     {
@@ -69,12 +72,10 @@ static void AppendBitmapTextParameter(XString &buffer, CKParameter *param, XArra
             for (char *foundcr = strchr(paramString, '|'); foundcr; foundcr = strchr(foundcr, '|'))
                 *foundcr = '\n';
         }
-        text = paramString;
+        if (prependSpace)
+            buffer << " ";
+        buffer << paramString;
     }
-
-    if (prependSpace)
-        buffer << " ";
-    buffer << text;
 }
 
 CKObjectDeclaration *FillBehaviorBitmapTextDisplayDecl()
@@ -261,7 +262,7 @@ CKERROR BitmapTextDisplayCallBackObject(const CKBehaviorContext &behcontext)
     }
     case CKM_BEHAVIORSETTINGSEDITED:
     {
-        auto bf = CKReadLocal<CKBitmapFont>(beh, 2);
+        auto bf = CKEditLocal<CKBitmapFont>(beh, 2);  // by hand: its functions are not const
         CKSprite *sprite = (CKSprite *)beh->GetLocalParameterObject(0);
         if (sprite)
         {
@@ -276,21 +277,20 @@ CKERROR BitmapTextDisplayCallBackObject(const CKBehaviorContext &behcontext)
     case CKM_BEHAVIORLOAD:
     {
         CKSprite *sprite = (CKSprite *)beh->GetLocalParameterObject(0);
-        CKBitmapFont *bf = (CKBitmapFont *)beh->GetLocalParameterReadDataPtr(2);
         CKParameterLocal *p = beh->GetLocalParameter(2);
         if (p->GetDataSize() != sizeof(CKBitmapFont))
         {
-            CKBitmapFont temp = *bf;
+            CKBitmapFont temp = *CKReadLocal<CKBitmapFont>(beh, 2);  // by hand
             temp.m_SeparationColor = 0xFFFF00FF;
             temp.m_FillColor = 0xFF000000;
             p->SetValue(&temp, sizeof(CKBitmapFont));
-            bf = (CKBitmapFont *)beh->GetLocalParameterReadDataPtr(2);
         }
+        auto bf = CKEditLocal<CKBitmapFont>(beh, 2);  // by hand
         if (!bf)
         {
             CKBitmapFont temp;
             beh->SetLocalParameterValue(2, &temp, sizeof(CKBitmapFont));
-            auto bf = CKReadLocal<CKBitmapFont>(beh, 2);
+            auto bf = CKEditLocal<CKBitmapFont>(beh, 2);  // by hand: its functions are not const
             if (sprite)
                 bf->CreateFont(CKOBJID(sprite), ctx);
         }
@@ -314,7 +314,7 @@ CKERROR BitmapTextDisplayCallBackObject(const CKBehaviorContext &behcontext)
     case CKM_BEHAVIORPAUSE:
     case CKM_BEHAVIORRESET:
     {
-        auto bf = CKReadLocal<CKBitmapFont>(beh, 2);
+        auto bf = CKEditLocal<CKBitmapFont>(beh, 2);  // by hand: its functions are not const
         if (bf)
             bf->MaskSeparationLines(FALSE, ctx);
 
@@ -327,7 +327,7 @@ CKERROR BitmapTextDisplayCallBackObject(const CKBehaviorContext &behcontext)
     case CKM_BEHAVIORACTIVATESCRIPT:
     case CKM_BEHAVIORRESUME:
     {
-        auto bf = CKReadLocal<CKBitmapFont>(beh, 2);
+        auto bf = CKEditLocal<CKBitmapFont>(beh, 2);  // by hand: its functions are not const
         if (bf)
             bf->MaskSeparationLines(TRUE, ctx);
 
@@ -465,7 +465,7 @@ void BitmapTextRender(CKRenderContext *context, void *arg)
 
     auto string = CKReadLocal<char>(beh, 1);
 
-    auto bf = CKReadLocal<CKBitmapFont>(beh, 2);
+    auto bf = CKEditLocal<CKBitmapFont>(beh, 2);  // by hand: its functions are not const
     if (!bf)
         return;
     if (!bf->HasFont(ctx))

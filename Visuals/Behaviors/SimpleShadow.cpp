@@ -27,7 +27,7 @@ typedef struct
     int nb_floors_under;                             // number of floors beeing under the object...
 } SimpleShadowStruct;
 
-void A_GetFloors(SimpleShadowStruct *tss, CK3dEntity *ent, CKBehavior *beh, VxVector *pos_rel, VxVector *scale, float maxHeight);
+void A_GetFloors(const CKLent<SimpleShadowStruct> &tss, CK3dEntity *ent, CKBehavior *beh, VxVector *pos_rel, VxVector *scale, float maxHeight);
 void A_Delete_SoftShadow_From_Floors(CK_ID *floor, CKMaterial *cmat, int nb_floors);
 
 CKObjectDeclaration *FillBehaviorSimpleShadowDecl()
@@ -108,7 +108,7 @@ int SimpleShadow(const CKBehaviorContext &behcontext)
 
     CK3dEntity *ent = (CK3dEntity *)beh->GetOwner();
 
-    SimpleShadowStruct *tss = (SimpleShadowStruct *)beh->GetLocalParameterWriteDataPtr(0);
+    auto tss = CKWriteLocal<SimpleShadowStruct>(beh, 0);  // by hand
     CKMaterial *cmat = (CKMaterial *)ctx->GetObject(tss->matID);
 
     CKMesh *dMesh;
@@ -359,7 +359,7 @@ CKERROR SimpleShadowCallBackObject(const CKBehaviorContext &behcontext)
 /*                  A_GetFloors                      */
 /*****************************************************/
 //  This function puts in the local structures, the floors under the object
-void A_GetFloors(SimpleShadowStruct *tss, CK3dEntity *ent, CKBehavior *beh, VxVector *pos_rel, VxVector *scale_array, float maxHeight)
+void A_GetFloors(const CKLent<SimpleShadowStruct> &tss, CK3dEntity *ent, CKBehavior *beh, VxVector *pos_rel, VxVector *scale_array, float maxHeight)
 {
 
     CKContext *ctx = beh->GetCKContext();

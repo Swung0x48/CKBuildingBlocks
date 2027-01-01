@@ -37,7 +37,7 @@ typedef struct
     int nb_floors_under;                             // number of floors being under the object...
 } RealShadowStruct;
 
-void A_GetFloors(RealShadowStruct *tss, CK3dEntity *ent, CKBehavior *beh);
+void A_GetFloors(const CKLent<RealShadowStruct> &tss, CK3dEntity *ent, CKBehavior *beh);
 void A_Delete_SoftShadow_From_Floors(RealShadowFloor *floor, CKMaterial *cmat, int nb_floors);
 static void A_Delete_SoftShadow_From_FloorIds(const CK_ID *ids, CKMaterial *cmat, int nb_floors);
 
@@ -196,7 +196,7 @@ void RealShadowMappingRenderCallBack(CKRenderContext *dev, void *arg)
     if (!ent)
         active = TRUE;
 
-    RealShadowStruct *tss = (RealShadowStruct *)beh->GetLocalParameterWriteDataPtr(0);
+    auto tss = CKWriteLocal<RealShadowStruct>(beh, 0);  // by hand
     if (!tss)
         return;
 
@@ -355,7 +355,7 @@ void RealShadowMappingRenderCallBack(CKRenderContext *dev, void *arg)
 }
 
 // TT_Gravity_RT.dll 0x100039A0 (A_GetFloors_0).
-void A_GetFloors(RealShadowStruct *tss, CK3dEntity *ent, CKBehavior *beh)
+void A_GetFloors(const CKLent<RealShadowStruct> &tss, CK3dEntity *ent, CKBehavior *beh)
 {
     if (!tss || !ent || !beh)
         return;

@@ -86,7 +86,7 @@ int ArraySetLine(const CKBehaviorContext &behcontext)
         int column = array->GetKeyColumn();
         if (column >= 0)
         {
-            CKUINTPTR key;
+            ArrayKey key;  // by hand
             int size = GetInputValue(array, beh, column, column + 1, key);
             int ind = (int)array->FindRowIndex(column, CKEQUAL, key, size);
             if (ind != -1 && ind != line)

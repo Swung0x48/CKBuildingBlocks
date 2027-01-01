@@ -9,6 +9,7 @@
 #include "ToolboxGuids.h"
 
 #include <math.h>
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorCelShadingDecl();
 CKERROR CreateCelShadingProto(CKBehaviorPrototype **pproto);
@@ -245,7 +246,7 @@ int CelShading(const CKBehaviorContext &behcontext)
     }
 
     // Update UVs based on light direction
-    float *storedNormals = (float *)beh->GetLocalParameterReadDataPtr(0);
+    auto storedNormals = CKReadLocal<float>(beh, 0);  // by hand
 
     CKDWORD uvStride;
     float *uvPtr = (float *)mesh->GetTextureCoordinatesPtr(&uvStride, channelIndex);
@@ -257,7 +258,6 @@ int CelShading(const CKBehaviorContext &behcontext)
     toLight.z = 0.0f;
 
     int vertexCount = mesh->GetVertexCount();
-    float *normalPtr = storedNormals + 1;
 
     for (int i = 0; i < vertexCount; ++i)
     {
@@ -266,7 +266,7 @@ int CelShading(const CKBehaviorContext &behcontext)
         toLight.z = vertices[2] - lightPos.z;
         toLight.Normalize();
 
-        float dot = toLight.x * normalPtr[-1] + toLight.y * normalPtr[0] + toLight.z * normalPtr[1];
+        float dot = toLight.x * storedNormals[i * 3] + toLight.y * storedNormals[i * 3 + 1] + toLight.z * storedNormals[i * 3 + 2];
         if (dot < 0.0f)
             dot = 0.0f;
 
@@ -275,7 +275,6 @@ int CelShading(const CKBehaviorContext &behcontext)
 
         uvPtr = (float *)((CKBYTE *)uvPtr + uvStride);
         vertices = (float *)((CKBYTE *)vertices + vertexStride);
-        normalPtr += 3;
     }
 
     mesh->UVChanged();

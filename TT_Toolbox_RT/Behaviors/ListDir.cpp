@@ -8,6 +8,7 @@
 #include "CKAll.h"
 #include "ToolboxGuids.h"
 #include "VxWindowFunctions.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorListDirDecl();
 CKERROR CreateListDirProto(CKBehaviorPrototype **pproto);
@@ -64,7 +65,7 @@ int ListDir(const CKBehaviorContext &behcontext)
     CKBehavior *beh = behcontext.Behavior;
     CKContext *ctx = behcontext.Context;
 
-    CKSTRING searchPath = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
+    auto searchPath = CKReadInput<char>(beh, 0);  // by hand
     CKDataArray *array = (CKDataArray *)beh->GetInputParameterObject(1);
 
     if (!searchPath || !array)
@@ -73,8 +74,8 @@ int ListDir(const CKBehaviorContext &behcontext)
         return CKBR_GENERICERROR;
     }
 
-    const char *slash = strrchr(searchPath, '/');
-    const char *backslash = strrchr(searchPath, '\\');
+    const char *slash = strrchr(searchPath.CStr(), '/');
+    const char *backslash = strrchr(searchPath.CStr(), '\\');
     const char *separator = slash;
     if (!separator || (backslash && backslash > separator))
         separator = backslash;
@@ -82,11 +83,11 @@ int ListDir(const CKBehaviorContext &behcontext)
     XString dir;
     XString mask;
     if (separator) {
-        dir = XString(searchPath, (int)(separator - searchPath));
+        dir = XString(searchPath.CStr(), (int)(separator - searchPath.CStr()));
         mask = separator + 1;
     } else {
         dir = ".";
-        mask = searchPath;
+        mask = searchPath.CStr();
     }
 
     if (!VxListDirectory(dir.CStr(), mask.CStr(), TRUE, AddListDirEntry, array))
