@@ -5,6 +5,7 @@
 #include "RCKCharacter.h"
 #include "RCKAnimation.h"
 #include "../Behaviors/UnlimitedParams.h"
+#include "../../CKLent.h"
 #include <cstdio>
 #include <cstring>
 #include <stdexcept>
@@ -12,7 +13,7 @@
 extern void SetProcessorSpecific_FunctionsPtr();
 CKERROR CreateUnlimitedControllerBehaviorProto(CKBehaviorPrototype **prototype);
 int DoUnlimitedController(const CKBehaviorContext &context);
-void CheckAnimations(CKContext *context, int count, UnlimitedParam *parameters,
+void CheckAnimations(CKContext *context, int count, const CKLent<UnlimitedParam> &parameters,
                      const XObjectArray &animations, CKCharacter *owner);
 
 static void Check(bool value, const char *message) {
@@ -118,14 +119,15 @@ static void ReorderingAndDeletionUpdateAnimationCache() {
     Check(fixture.behavior->CallCallbackFunction(CKM_BEHAVIORLOAD) == CKBR_OK, "load animation cache");
     UnlimitedParam record;
     Check(fixture.behavior->GetLocalParameterValue(1, &record) == CK_OK, "get cached record");
+    const CKLent<UnlimitedParam> lent(fixture.behavior, &record);
     CKAnimation *other = CKAnimation::Cast(fixture.context->CreateObject(CKCID_ANIMATION, "Other"));
     Check(other != nullptr, "create second animation");
     XObjectArray order; order.PushBack(other->GetID()); order.PushBack(fixture.animation->GetID());
-    CheckAnimations(fixture.context, 1, &record, order, nullptr);
+    CheckAnimations(fixture.context, 1, lent, order, nullptr);
     Check(record.IndexAnimation == 1 && record.AnimationId == fixture.animation->GetID(), "follow reordered animation");
     fixture.context->DestroyObject(fixture.animation);
     order.Check(fixture.context);
-    CheckAnimations(fixture.context, 1, &record, order, nullptr);
+    CheckAnimations(fixture.context, 1, lent, order, nullptr);
     Check(record.IndexAnimation == -1 && record.AnimationId == 0, "clear deleted animation at old last index");
 }
 
