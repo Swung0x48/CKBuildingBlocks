@@ -1,6 +1,6 @@
 # CKBuildingBlocks for reCK2
 
-`reck2/pending` supports repeated loads and headless replays in reCK2. We compared it with doyaGu/CKBuildingBlocks `sdl` at [`c7b0dbea30be`](https://github.com/doyaGu/CKBuildingBlocks/commit/c7b0dbea30be09adee6f1a3c1f2986eb92b19120) on 2026-12-30. Our understanding is that upstream focuses on matching the original game. We keep extra host options and performance changes here.
+`reck2/pending` supports repeated loads and headless replays in reCK2. It holds all of doyaGu/CKBuildingBlocks `sdl` up to [`1710b51`](https://github.com/doyaGu/CKBuildingBlocks/commit/1710b51) (2026-12-31) and the changes below. Our understanding is that upstream focuses on matching the original game. We keep extra host options and performance changes here.
 
 | Change | Use and effect on game results | Upstream status |
 | --- | --- | --- |
@@ -9,17 +9,19 @@
 | Collision and floor parameters | Converting legacy values only on new parameters saves load time. Later loads preserve script edits that a full scan could overwrite. | [#8](https://github.com/doyaGu/CKBuildingBlocks/pull/8) merged, then removed on 2026-12-29. |
 | Particle interactors | When visibility stays the same, skip older systems and preserve their local edits. A toggle still updates all systems. | [#9](https://github.com/doyaGu/CKBuildingBlocks/pull/9) merged, then removed on 2026-12-29. |
 | Mouse picking | Picking is on by default. A headless player can skip the font manager's 2D hit test, leaving no entity under the cursor. | We closed [#10](https://github.com/doyaGu/CKBuildingBlocks/pull/10) on 2026-12-30 because it adds a switch. |
-| TT Sky | Zero the entire local record, including padding, so snapshots before the first draw are repeatable. Rendering still saves and restores the projection. | [#11](https://github.com/doyaGu/CKBuildingBlocks/pull/11) is under review upstream. |
+| TT Sky | The block's record is declared in `SkyState.h`, and `GetSkyImage` and `SetSkyImage` let a snapshot read and write it with object IDs. The constructor zeroes the whole record, as upstream does before each copy. | The zeroing merged as [#11](https://github.com/doyaGu/CKBuildingBlocks/pull/11). The rest is kept here for reCK2 snapshots. |
 | TT Simple Shadow | Store material, texture and floor IDs with the scale in the local buffer. Loading an old pointer local starts with no shadow. Switching off still removes the material and its channels. | Kept here for reCK2 snapshots. The original DLL allocates the record separately. |
 | TT Extra orbit | On x64 the 24-bit movement kernel checks all three coordinates of each ball in parallel. The order of operations within a coordinate and the scalar fallback stay the same. | Kept here for reCK2 performance. |
 | TT Extra state | Keep up to nine balls in the local buffer with object IDs, lifetimes, previous positions and rotation caches. Read each child directly from its checked object slot once per update. A reused ID cannot redirect a pickup. Restoring the parameter preserves flight and pickup order. | Kept here for reCK2 snapshots. The original DLL uses a linked list. |
 | TT Extra | Reuse each idle ball's rotation in x87 mode when its index, angle bits and control word match. This saves work without changing its path. | We closed [#12](https://github.com/doyaGu/CKBuildingBlocks/pull/12) on 2026-12-30 as a performance change. |
 | TT Extra compiled alone | With `RECK2_SITE` defined, `Extra.cpp` holds only the frame update and takes the balls from the bound local buffer. reCK2 compiles it into a script this way. Without the definition the block is unchanged. | Kept here for reCK2. |
 | Unseen particles | Optional modes preserve lifetimes and random draws for independent particles but skip motion and bounds. Compact storage keeps only lifetimes for supported emitters. Such an emitter reads only the inputs that decide its lifetimes and random draws, unless a parameter operation supplies one of its inputs. Full updates remain the default. | We closed [#13](https://github.com/doyaGu/CKBuildingBlocks/pull/13) on 2026-12-30 because it adds host options. |
-| Movement math | `CKBB_X87_KERNELS` lets TT Extra and TT Set Dynamic Position use faster math only when rounding or the comparison is certain. Otherwise they use VxScalar, the default, to preserve movement and pickup timing. | [#14](https://github.com/doyaGu/CKBuildingBlocks/pull/14) is under review upstream. This branch has its first revision. |
+| Movement math | `CKBB_X87_KERNELS` lets TT Extra and TT Set Dynamic Position use faster math only when rounding or the comparison is certain. Otherwise they use VxScalar, the default, to preserve movement and pickup timing. | [#14](https://github.com/doyaGu/CKBuildingBlocks/pull/14) is under review upstream. This branch has its first revision, a library whose five functions reCK2 calls by name. The VxScalar path is upstream's expressions. |
 | Visible particles | Track bounds in vector registers to save copying. Ties and unordered comparisons still keep the previous bound. | We closed [#15](https://github.com/doyaGu/CKBuildingBlocks/pull/15) on 2026-12-30 as a performance change. |
 | Several contexts | Working state that blocks kept in static variables is kept per thread or in the call, and Modify Component fills its table once. Contexts on different threads no longer share it. A context alone gives the same results. | Kept here for reCK2. |
 
+The movement blocks and the axis rotation of TT Extra need VxMath `53cb294` or newer.
+
 ## Upstream changes missing here
 
-Upstream restored full scans for parameters and interactors. It uses newer VxScalar expressions in both movement blocks and VxMath axis rotations in TT Extra. It added motion tests and DoOp tests for swapped operands and result sizes, and advanced `physics_RT` from `65042a7` to `4949f07`.
+Upstream removed two of our changes on 2026-12-29. Each is back as a revert of the removal: `2bb3095` (collision and floor parameters) and `bee16b9` (particle interactors). TT Extra and TT Set Dynamic Position keep our code, with upstream's expressions in `X87Kernels/BlockScalar.h`.
