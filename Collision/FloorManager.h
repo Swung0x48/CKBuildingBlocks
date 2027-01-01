@@ -11,7 +11,6 @@
 #include "CKBaseManager.h"
 #include "CKDefines.h"
 #include "VxMath.h"
-#include "CKNewObjects.h"
 
 // {partOf:Pre-Registred Parameter Types}
 #ifndef CKPGUID_FLOORGEOMETRY
@@ -165,7 +164,5 @@ protected:
     int m_CacheSize;
 
     HashFloor2Edges m_FloorEdges;
-
-    CKNewObjects m_NewOutputs{CKCID_PARAMETEROUT}; // what PostLoad has not seen yet
 };
 #endif

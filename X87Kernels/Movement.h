@@ -19,17 +19,16 @@ struct TTMovementStep
 class TTMovementStep
 {
 public:
-    TTMovementStep() { VxScalarInitContext(m_Context); }
-    VxVector Follow(const X87Follow &in) { return BlockScalar::Follow(m_Context, in); }
-    VxVector Orbit(const VxVector &p, const VxMatrix &m) { return BlockScalar::RotateIdlePosition(m_Context, p, m); }
-    VxVector Flight(const X87Flight &in) { return BlockScalar::Flight(m_Context, in); }
-    VxVector Chase(const X87Flight &in) { return BlockScalar::Chase(m_Context, in); }
-    bool Within(const VxVector &a, const VxVector &b, float limit)
+    VxVector Follow(const X87Follow &in) const { return BlockScalar::Follow(m_Context, in); }
+    VxVector Orbit(const VxVector &p, const VxMatrix &m) const { return BlockScalar::Orbit(m_Context, p, m); }
+    VxVector Flight(const X87Flight &in) const { return BlockScalar::FlyAwayPosition(m_Context, in); }
+    VxVector Chase(const X87Flight &in) const { return BlockScalar::Chase(m_Context, in); }
+    bool Within(const VxVector &a, const VxVector &b, float limit) const
     {
         return BlockScalar::IsWithinSquare(m_Context, a, b, limit);
     }
 
 private:
-    VxScalarContext m_Context;
+    const VxScalarContext m_Context;
 };
 #endif

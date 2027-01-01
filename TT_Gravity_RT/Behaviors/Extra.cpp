@@ -153,11 +153,6 @@ static TTExtra::SmallBalls *GetSmallBalls(CKBehavior *beh)
 const char *indices[] = {"1", "2", "3", "4", "5", "6", "7", "8", "9"};
 static_assert(sizeof(indices) / sizeof(indices[0]) == TTExtra::SmallBalls::Capacity);
 
-static VxScalar Difference(VxScalarContext &arithmetic, float first, float second)
-{
-    return VxScalarSubtract(arithmetic, VxScalarLoad(arithmetic, first), VxScalarLoad(arithmetic, second));
-}
-
 CK3dEntity *GetChildOfTarget(int prefixLength, const char *name, CK3dEntity *target)
 {
     if (!target || !name || name[0] == '\0')
@@ -340,12 +335,9 @@ int InitializeExtra(const CKBehaviorContext &behcontext)
     beh->GetInputParameterValue(FORCE, &force);
     beh->GetInputParameterValue(FORCE_WIDTH, &forceWidth);
 
-    // 0x10001C95: every step is stored.
-    VxScalarContext arithmetic;
-    VxScalarInitContext(arithmetic);
-    forceWidth = VxScalarStore(arithmetic, VxScalarDivide(arithmetic, VxScalarLoad(arithmetic, forceWidth),
-                                                          VxScalarLoad(arithmetic, (int32_t)smallBallCount)));
-    force = VxScalarStore(arithmetic, Difference(arithmetic, force, forceWidth));
+    const VxScalarContext math;
+    forceWidth = (math.Load(forceWidth) / smallBallCount).ToFloat();
+    force = (math.Load(force) - forceWidth).ToFloat();
 
     TTExtra::SmallBalls balls{};
     balls.owner = beh->GetID();
@@ -379,8 +371,7 @@ int InitializeExtra(const CKBehaviorContext &behcontext)
         VxVector pos;
         ball->GetPosition(&pos);
 
-        force = VxScalarStore(arithmetic, VxScalarAdd(arithmetic, VxScalarLoad(arithmetic, forceWidth),
-                                                      VxScalarLoad(arithmetic, force)));
+        force = (math.Load(forceWidth) + force).ToFloat();
         auto &item = balls.items[i];
         const CKObjectHandle handle = context->GetObjectHandle(ball->GetID());
         item.ball = handle.Id;

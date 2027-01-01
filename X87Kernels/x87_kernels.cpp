@@ -12,6 +12,7 @@
 // The kernels never make a NaN of their own: whatever meets a NaN is refused.
 //
 #include "BlockScalar.h"
+#include "VxFPUControlWord.h"
 #include <cfloat>
 #include <cmath>
 #if defined(_M_X64) || defined(__x86_64__)
@@ -240,92 +241,61 @@ inline bool PlainThread()
 #endif
 }
 
-// Read the control once. A successful check needs no scalar context.
-class MovementControl
+// The precision the fast path can prove a result for: 24 or 64 bits, rounding to nearest. Zero is for the scalar path.
+int CheckedPrecision()
 {
-public:
-    int Precision() const
-    {
 #if VXMATH_ENABLE_X87_EMULATION && defined(X87_KERNELS) && FLT_EVAL_METHOD == 0 && !defined(__FAST_MATH__)
-        // Only nearest rounding with explicit 24- or 64-bit precision.
-        switch (m_Word & 0x0f00)
-        {
-        case 0x0000: return PlainThread() ? 24 : 0;
-        case 0x0300: return PlainThread() ? 64 : 0;
-        }
-#endif
-        return 0;
-    }
-
-    VxScalarContext Scalar() const
+    switch (VxGetFPUControlWord() & 0x0f00)
     {
-        VxScalarContext context;
-#if VXMATH_ENABLE_X87_EMULATION
-        VxFloatInitContext(context, m_Word);
-#else
-        VxScalarInitContext(context);
-#endif
-        return context;
+    case 0x0000: return PlainThread() ? 24 : 0;
+    case 0x0300: return PlainThread() ? 64 : 0;
     }
-
-private:
-#if VXMATH_ENABLE_X87_EMULATION
-    const XWORD m_Word = VxGetFPUControlWord();
 #endif
-};
+    return 0;
+}
 }
 
 VxVector X87FollowStep(const X87Follow &in)
 {
     VxVector out;
-    const MovementControl control;
-    const int bits = control.Precision();
+    const int bits = CheckedPrecision();
     if (bits && (bits == 64 ? Follow64(in, out) : Follow24(in, out)))
         return out;
-    VxScalarContext context = control.Scalar();
-    return BlockScalar::Follow(context, in);
+    return BlockScalar::Follow(VxScalarContext(), in);
 }
 
 VxVector X87OrbitStep(const VxVector &position, const VxMatrix &rotation)
 {
     VxVector out;
-    const MovementControl control;
-    const int bits = control.Precision();
+    const int bits = CheckedPrecision();
     if (bits && (bits == 64 ? Orbit64(position, rotation, out) : Orbit24(position, rotation, out)))
         return out;
-    VxScalarContext context = control.Scalar();
-    return BlockScalar::RotateIdlePosition(context, position, rotation);
+    return BlockScalar::Orbit(VxScalarContext(), position, rotation);
 }
 
 VxVector X87FlyAwayStep(const X87Flight &in)
 {
     VxVector out;
-    const MovementControl control;
-    const int bits = control.Precision();
+    const int bits = CheckedPrecision();
     if (bits && (bits == 64 ? FlyAway64(in, out) : FlyAway24(in, out)))
         return out;
-    VxScalarContext context = control.Scalar();
-    return BlockScalar::Flight(context, in);
+    return BlockScalar::FlyAwayPosition(VxScalarContext(), in);
 }
 
 VxVector X87ChaseStep(const X87Flight &in)
 {
     VxVector out;
-    const MovementControl control;
-    const int bits = control.Precision();
+    const int bits = CheckedPrecision();
     if (bits && (bits == 64 ? Chase64(in, out) : Chase24(in, out)))
         return out;
-    VxScalarContext context = control.Scalar();
-    return BlockScalar::Chase(context, in);
+    return BlockScalar::Chase(VxScalarContext(), in);
 }
 
 bool X87WithinSquare(const VxVector &a, const VxVector &b, float square)
 {
     bool out;
-    const MovementControl control;
-    const int bits = control.Precision();
+    const int bits = CheckedPrecision();
     if (bits && (bits == 64 ? Within64(a, b, square, out) : Within24(a, b, square, out)))
         return out;
-    VxScalarContext context = control.Scalar();
-    return BlockScalar::IsWithinSquare(context, a, b, square);
+    return BlockScalar::IsWithinSquare(VxScalarContext(), a, b, square);
 }

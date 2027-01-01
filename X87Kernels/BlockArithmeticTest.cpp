@@ -14,8 +14,7 @@ static bool Same(const VxVector &a, const VxVector &b)
 
 static bool Check(const VxVector &a, const VxVector &b, float scale)
 {
-    VxScalarContext context;
-    VxScalarInitContext(context);
+    const VxScalarContext context;
     VxMatrix matrix = VxMatrix::Identity();
     matrix[1][0] = 0.001f;
     matrix[0][1] = -0.001f;
@@ -23,8 +22,8 @@ static bool Check(const VxVector &a, const VxVector &b, float scale)
     const X87Flight flight = {a, b, VxVector(1, -2, 3), 0.9f, scale, 0.016f};
     TTMovementStep step;
     return Same(step.Follow(follow), BlockScalar::Follow(context, follow)) &&
-           Same(step.Orbit(a, matrix), BlockScalar::RotateIdlePosition(context, a, matrix)) &&
-           Same(step.Flight(flight), BlockScalar::Flight(context, flight)) &&
+           Same(step.Orbit(a, matrix), BlockScalar::Orbit(context, a, matrix)) &&
+           Same(step.Flight(flight), BlockScalar::FlyAwayPosition(context, flight)) &&
            Same(step.Chase(flight), BlockScalar::Chase(context, flight)) &&
            step.Within(a, b, scale) == BlockScalar::IsWithinSquare(context, a, b, scale);
 }

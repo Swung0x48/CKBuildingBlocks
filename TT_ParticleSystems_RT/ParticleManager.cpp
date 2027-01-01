@@ -21,14 +21,14 @@ ParticleManager::ParticleManager(CKContext *context) : CKBaseManager(context, PA
 
 void ParticleManager::ShowInteractors(CKBOOL on)
 {
-    // Every other block has this value already
-    if (on != m_ShowInteractors)
-        m_NewBehaviors = CKNewObjects(CKCID_BEHAVIOR);
+    CK_ID *ids = m_Context->GetObjectsListByClassID(CKCID_BEHAVIOR);
+    int count = m_Context->GetObjectsCountByClassID(CKCID_BEHAVIOR);
+
     m_ShowInteractors = on;
 
-    m_NewBehaviors.Each(m_Context, [this](CKObject *object)
+    for (int i = 0; i < count; ++i)
     {
-        CKBehavior *beh = static_cast<CKBehavior *>(object);
+        CKBehavior *beh = (CKBehavior *)CKGetObject(ids[i]);
         // it's a building block
         if (beh->GetType() == CKBEHAVIORTYPE_BASE)
         {
@@ -39,7 +39,7 @@ void ParticleManager::ShowInteractors(CKBOOL on)
                 beh->SetLocalParameterValue(DISPLAYINTERACTORS, &m_ShowInteractors);
             }
         }
-    });
+    }
 }
 
 void ParticleAttributeCallback(int AttribType, CKBOOL Set, CKBeObject *obj, void *arg);
