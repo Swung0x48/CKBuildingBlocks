@@ -52,6 +52,9 @@ endif ()
 option(CKBB_BUILD_ALL_MODULES "Build all available building block modules" ON)
 option(CKBB_BUILD_SHARED "Build building blocks as DLLs (SHARED)" ON)
 option(CKBB_BUILD_STATIC "Build building blocks as static libraries (STATIC)" OFF)
+option(CKBB_COUNT_LENDS "Count the handles to script state that are alive (CKLent.h), for tests" OFF)
+# A block asks for the address of script state through CKLent.h only. A runtime that knows CK_LENT_ONLY hides the raw calls.
+set(CKBB_LENT CK_LENT_ONLY $<$<BOOL:${CKBB_COUNT_LENDS}>:CK_COUNT_LENDS>)
 option(CKBB_INSTALL "Generate install target" ${CKBB_IS_TOP_LEVEL})
 option(CKBB_BUILD_TESTS "Build the test suite" ${CKBB_IS_TOP_LEVEL})
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/CKBBTests.cmake")
@@ -291,6 +294,7 @@ function(ckbb_add_module TARGET_NAME)
         add_library(${TARGET_NAME} SHARED ${_module_sources})
         target_include_directories(${TARGET_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" ${snapshot_headers})
         target_compile_features(${TARGET_NAME} PRIVATE cxx_std_17)
+        target_compile_definitions(${TARGET_NAME} PRIVATE ${CKBB_LENT})
         target_link_libraries(${TARGET_NAME} PRIVATE CK2 VxMath ${MODULE_LINKS})
         set_target_properties(${TARGET_NAME} PROPERTIES
                 RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
@@ -318,6 +322,7 @@ function(ckbb_add_module TARGET_NAME)
         add_library(${TARGET_NAME}Static STATIC ${CKBB_STATIC_SOURCES})
         target_include_directories(${TARGET_NAME}Static PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" ${snapshot_headers})
         target_compile_features(${TARGET_NAME}Static PRIVATE cxx_std_17)
+        target_compile_definitions(${TARGET_NAME}Static PRIVATE ${CKBB_LENT})
 
         # Prefer static deps if available.
         set(_ck2_dep CK2)
