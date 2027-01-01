@@ -7,6 +7,7 @@
 //////////////////////////////////
 #include "CKAll.h"
 #include "ToolboxGuids.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorShadowPlaneDecl();
 CKERROR CreateShadowPlaneProto(CKBehaviorPrototype **pproto);
@@ -70,7 +71,7 @@ int ShadowPlaneRenderCallback(CKRenderContext *dev, CKRenderObject *obj, void *a
 
     CKTexture *texture = (CKTexture *)beh->GetInputParameterObject(1);
 
-    ShadowPlaneData **dataPtr = (ShadowPlaneData **)beh->GetLocalParameterReadDataPtr(0);
+    auto dataPtr = CKReadLocal<ShadowPlaneData *>(beh, 0);
     if (!dataPtr || !*dataPtr)
     {
         ctx->OutputToConsole("keine Geometriedaten", FALSE);
@@ -238,7 +239,7 @@ int ShadowPlane(const CKBehaviorContext &behcontext)
     scaledBbox.Max.z = bbox.Max.z * size.y;
 
     // Get shadow data
-    ShadowPlaneData **dataPtr = (ShadowPlaneData **)beh->GetLocalParameterReadDataPtr(0);
+    auto dataPtr = CKReadLocal<ShadowPlaneData *>(beh, 0);
     if (!dataPtr || !*dataPtr)
         return CKBR_ACTIVATENEXTFRAME;
 

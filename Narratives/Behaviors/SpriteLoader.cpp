@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorSpriteLoaderDecl();
 CKERROR CreateSpriteLoaderProto(CKBehaviorPrototype **);
@@ -129,7 +130,7 @@ int SpriteLoader(const CKBehaviorContext &behcontext)
 
             beh->ActivateInput(0, FALSE);
 
-            XString fname((CKSTRING)beh->GetInputParameterReadDataPtr(0));
+            XString fname(CKReadInput<char>(beh, 0).CStr());
             ctx->GetPathManager()->ResolveFileName(fname, BITMAP_PATH_IDX);
 
             int slot = 0;
@@ -177,7 +178,7 @@ int SpriteLoader(const CKBehaviorContext &behcontext)
             }
 
             // fill loadInfo structure
-            LoadInfo->spriteFile = ((CKSTRING)beh->GetInputParameterReadDataPtr(0));
+            LoadInfo->spriteFile = (CKReadInput<char>(beh, 0).CStr());
 
             ctx->GetPathManager()->ResolveFileName(LoadInfo->spriteFile, BITMAP_PATH_IDX);
 

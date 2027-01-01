@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorMiniCalculatorDecl();
 CKERROR CreateMiniCalculatorProto(CKBehaviorPrototype **);
@@ -79,7 +80,7 @@ int MiniCalculator(const CKBehaviorContext &behcontext)
 
     if (pin->GetGUID() == CKPGUID_STRING)
     {
-        char *op = (char *)beh->GetInputParameterReadDataPtr(0);
+        auto op = CKReadInput<char>(beh, 0);
 
         if (*op == '+')
             x = a + b;

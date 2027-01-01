@@ -4,6 +4,7 @@
 //
 //***********************************************************************************************************
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 #ifdef WIN32
     #include <Windows.h>
@@ -128,7 +129,7 @@ int SoundLoader(const CKBehaviorContext &behcontext)
     if (beh->IsInputActive(0)) // IN
     {
         beh->ActivateInput(0, FALSE);
-        XString fname((CKSTRING)beh->GetInputParameterReadDataPtr(0));
+        XString fname(CKReadInput<char>(beh, 0).CStr());
         ctx->GetPathManager()->ResolveFileName(fname, SOUND_PATH_IDX);
 
         CKBOOL LocalFile = FALSE;

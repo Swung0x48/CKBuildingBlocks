@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorTextureSinusDecl();
 CKERROR CreateTextureSinusProto(CKBehaviorPrototype **);
@@ -88,7 +89,7 @@ int TextureSinus(const CKBehaviorContext &behcontext)
     beh->GetInputParameterValue(2, &l);
 
     // we get the saved uv's
-    VxUV *savedUV = (VxUV *)beh->GetLocalParameterReadDataPtr(0);
+    auto savedUV = CKReadLocal<VxUV>(beh, 0);
 
     // we get the interpolated mesh
     CKMesh *mesh = (CKMesh *)beh->GetOwner();
@@ -149,7 +150,7 @@ CKERROR TextureSinusCallBackObject(const CKBehaviorContext &behcontext)
             return 0;
         int nbvert = mesh->GetModifierUVCount();
         // we get the saved uv's
-        DWORD *savedUV = (DWORD *)beh->GetLocalParameterWriteDataPtr(0);
+        auto savedUV = CKWriteLocal<DWORD>(beh, 0);
 
         for (int i = 0; i < nbvert * 2; i++)
         {
@@ -196,7 +197,7 @@ CKERROR TextureSinusCallBackObject(const CKBehaviorContext &behcontext)
         VxUV *uvarray = (VxUV *)mesh->GetModifierUVs(&Stride);
         int nbvert = mesh->GetModifierUVCount();
 
-        VxUV *savePos = (VxUV *)beh->GetLocalParameterWriteDataPtr(0);
+        auto savePos = CKWriteLocal<VxUV>(beh, 0);
         if (!savePos)
             return 0;
 

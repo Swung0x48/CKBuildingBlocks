@@ -10,6 +10,7 @@
 /////////////////////////////////////////////////////
 #include "CKAll.h"
 #include "Calculator.h"
+#include "../../CKLent.h"
 
 
 
@@ -551,17 +552,17 @@ int Calculator(const CKBehaviorContext& behcontext)
   beh->ActivateOutput(0);
 	
 	int retval;  
-  char *expression = (char*) beh->GetInputParameterReadDataPtr(0);
+  auto expression = CKReadInput<char>(beh, 0);
   char *local_expr = (char*) beh->GetLocalParameterReadDataPtr(0);
   
   Node_Total_Struct *nts = (Node_Total_Struct*) beh->GetLocalParameterReadDataPtr(1);
   
-  if( strcmp( local_expr, expression ) ){ // If String has changed
+  if( strcmp( local_expr, expression.CStr() ) ){ // If String has changed
     
     delete[] nts->node_stack;
     nts->node_stack = NULL;
     
-    char *new_expr = CKStrdup( expression );
+    char *new_expr = CKStrdup( expression.CStr() );
     retval = CreateNodeStack( new_expr, nts, beh );
     CKDeletePointer(new_expr);
 
@@ -574,7 +575,7 @@ int Calculator(const CKBehaviorContext& behcontext)
       return CKBR_OK;
     }
 
-    beh->SetLocalParameterValue(0, expression,(int)strlen(expression)+1);
+    beh->SetLocalParameterValue(0, expression.CStr(),(int)strlen(expression.CStr())+1);
   }
   
   //----------------------------------------    
@@ -625,7 +626,7 @@ CKERROR CalculatorCallBack(const CKBehaviorContext& behcontext)
     
   case CKM_BEHAVIORDELETE:
     {
-      Node_Total_Struct *nts = (Node_Total_Struct*) beh->GetLocalParameterReadDataPtr(1);
+      auto nts = CKReadLocal<Node_Total_Struct>(beh, 1);
       if( nts )	  {
 		  delete[] nts->node_stack;
 		  nts->node_stack = NULL;

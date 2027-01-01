@@ -7,6 +7,7 @@
 /////////////////////////////////////////////////////
 #include "CKAll.h"
 #include "FloorTools.h"
+#include "../../CKLent.h"
 
 #define CKPGUID_FRONTAL_DIRECTION CKDEFINEGUID(0x286652d, 0x5ea709c2)
 
@@ -372,7 +373,7 @@ int DoCharacterKeepOnFloorV2(const CKBehaviorContext &behcontext)
     beh->GetInputParameterValue(5, &orientationatt);
 
     // we get the old data structure
-    CKOF2 *olddata = (CKOF2 *)beh->GetLocalParameterWriteDataPtr(2);
+    auto olddata = CKWriteLocal<CKOF2>(beh, 2);
 
     // Output Parameters Variables
     CK3dEntity *outFloor = NULL;

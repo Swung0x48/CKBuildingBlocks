@@ -9,6 +9,7 @@
 #include "ToolboxGuids.h"
 
 #include <math.h>
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorAnisoMappingDecl();
 CKERROR CreateAnisoMappingProto(CKBehaviorPrototype **pproto);
@@ -317,7 +318,7 @@ int AnisoMapping(const CKBehaviorContext &behcontext)
     CKDWORD uvStride;
     float *channelUVs = (float *)mesh->GetTextureCoordinatesPtr(&uvStride, channelCount - 1);
 
-    float *localUVs = (float *)beh->GetLocalParameterReadDataPtr(0);
+    auto localUVs = CKReadLocal<float>(beh, 0);
     if (!channelUVs || !localUVs)
         return CKBR_OK;
 

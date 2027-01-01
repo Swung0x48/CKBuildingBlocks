@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorAnimRecorderDecl();
 CKERROR CreateAnimRecorderProto(CKBehaviorPrototype **pproto);
@@ -259,14 +260,14 @@ int AnimRecorder(const CKBehaviorContext &behcontext)
         ar->frameindex = -1;
         ar->framestep = 0;
 
-        char *anim_name = (char *)beh->GetInputParameterReadDataPtr(1);
+        auto anim_name = CKReadInput<char>(beh, 1);
         if (usegroup)
         {
-            ar->SetKeyedAnim(anim_name, (CKGroup *)o, behcontext.Context);
+            ar->SetKeyedAnim(anim_name.CStr(), (CKGroup *)o, behcontext.Context);
         }
         else
         {
-            ar->SetObjAnim(0, anim_name, (CK3dEntity *)o, behcontext.Context);
+            ar->SetObjAnim(0, anim_name.CStr(), (CK3dEntity *)o, behcontext.Context);
         }
     }
 

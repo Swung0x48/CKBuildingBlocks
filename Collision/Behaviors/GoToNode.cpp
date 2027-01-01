@@ -7,6 +7,7 @@
 /////////////////////////////////////////////////////
 #include "CKAll.h"
 #include "N3dGraph.h"
+#include "../../CKLent.h"
 
 #define CKPGUID_FRONTAL_DIRECTION CKDEFINEGUID(0x286652d, 0x5ea709c2)
 
@@ -366,7 +367,7 @@ int DoCharacterGoToNode(const CKBehaviorContext &behcontext)
     }
 
     // we now walk to the node to go
-    int *tab = (int *)beh->GetLocalParameterReadDataPtr(0);
+    auto tab = CKReadLocal<int>(beh, 0);
 
     VxVector dirx, dir;
     float angle, angle1;

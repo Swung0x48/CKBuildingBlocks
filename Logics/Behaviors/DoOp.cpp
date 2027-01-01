@@ -9,6 +9,7 @@
 #include "DoOp_BackCompatibility.h"
 
 #include <string.h>
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorDoOperaDecl();
 CKERROR CreateDoOperaProto(CKBehaviorPrototype **);
@@ -94,7 +95,7 @@ int DoOpera(const CKBehaviorContext &behcontext)
     CKParameterIn *p2 = beh->GetInputParameter(1);
     CKParameterOut *res = beh->GetOutputParameter(0);
 
-    A_LocalOpStruct *opstruct = (A_LocalOpStruct *)beh->GetLocalParameterReadDataPtr(0);
+    auto opstruct = CKReadLocal<A_LocalOpStruct>(beh, 0);
 
     if (opstruct->opfct)
     {

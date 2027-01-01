@@ -7,6 +7,7 @@
 //////////////////////////////////////
 #include "CKAll.h"
 #include "ToolboxGuids.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorHighMapMeshformDecl();
 CKERROR CreateHighMapMeshformProto(CKBehaviorPrototype **pproto);
@@ -108,7 +109,7 @@ int HighMapMeshform(const CKBehaviorContext &behcontext)
     int texHeight = imageDesc.Height;
 
     // Read the stored original vertex positions
-    VxVector *originalPositions = (VxVector *)beh->GetLocalParameterReadDataPtr(0);
+    auto originalPositions = CKReadLocal<VxVector>(beh, 0);
 
     // Process each vertex
     for (int i = 0; i < vertexCount; i++)
@@ -162,7 +163,7 @@ CKERROR HighMapMeshformCallBack(const CKBehaviorContext &behcontext)
             CKDWORD vertexStride = 0;
             VxVector *positions = (VxVector *)mesh->GetPositionsPtr(&vertexStride);
 
-            VxVector *originalPositions = (VxVector *)beh->GetLocalParameterReadDataPtr(0);
+            auto originalPositions = CKReadLocal<VxVector>(beh, 0);
             if (!originalPositions)
                 return CKBR_OK;
 

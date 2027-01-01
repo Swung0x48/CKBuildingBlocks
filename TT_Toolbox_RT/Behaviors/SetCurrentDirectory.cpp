@@ -8,6 +8,7 @@
 #include "CKAll.h"
 #include "ToolboxGuids.h"
 #include "VxWindowFunctions.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorSetCurrentDirectoryDecl();
 CKERROR CreateSetCurrentDirectoryProto(CKBehaviorPrototype **pproto);
@@ -51,11 +52,11 @@ int SetCurrentDirectory(const CKBehaviorContext &behcontext)
 {
     CKBehavior *beh = behcontext.Behavior;
 
-    CKSTRING dir = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
+    auto dir = CKReadInput<char>(beh, 0);
 #ifdef __ANDROID__
-    if (behcontext.Context->GetPathManager()->ChangeProjectDirectory(dir))
+    if (behcontext.Context->GetPathManager()->ChangeProjectDirectory(dir.CStr()))
 #else
-    if (VxSetCurrentDirectory(dir))
+    if (VxSetCurrentDirectory(dir.CStr()))
 #endif
     {
         beh->ActivateOutput(0, TRUE);

@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 #define PlanarProjector 0
 #define PerspectiveProjector 1
@@ -458,7 +459,7 @@ int ShadowCaster(const CKBehaviorContext &behcontext)
 
     CKRenderContext *rcontext = behcontext.CurrentRenderContext;
 
-    ShadowCasterStruct *tss = (ShadowCasterStruct *)beh->GetLocalParameterReadDataPtr(0);
+    auto tss = CKReadLocal<ShadowCasterStruct>(beh, 0);
     CKMaterial *cmat = (CKMaterial *)tss->m_Material;
 
     CKAttributeManager *attman = behcontext.AttributeManager;
@@ -829,7 +830,7 @@ CKERROR ShadowCasterCallBackObject(const CKBehaviorContext &behcontext)
     }
     case CKM_BEHAVIORSETTINGSEDITED:
     {
-        ShadowCasterStruct *tss = (ShadowCasterStruct *)beh->GetLocalParameterWriteDataPtr(0);
+        auto tss = CKWriteLocal<ShadowCasterStruct>(beh, 0);
 
         int size = 64;
         beh->GetLocalParameterValue(1, &size);
@@ -844,7 +845,7 @@ CKERROR ShadowCasterCallBackObject(const CKBehaviorContext &behcontext)
 
     case CKM_BEHAVIORDELETE:
     {
-        ShadowCasterStruct *tss = (ShadowCasterStruct *)beh->GetLocalParameterWriteDataPtr(0);
+        auto tss = CKWriteLocal<ShadowCasterStruct>(beh, 0);
         if (!tss)
             break;
 
@@ -875,7 +876,7 @@ CKERROR ShadowCasterCallBackObject(const CKBehaviorContext &behcontext)
     case CKM_BEHAVIORPRESAVE:
     case CKM_BEHAVIORPAUSE:
     {
-        ShadowCasterStruct *tss = (ShadowCasterStruct *)beh->GetLocalParameterWriteDataPtr(0);
+        auto tss = CKWriteLocal<ShadowCasterStruct>(beh, 0);
 
         CKMaterial *mat = tss->m_Material;
 

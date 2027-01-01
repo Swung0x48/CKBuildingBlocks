@@ -7,6 +7,7 @@
 //////////////////////////////////////
 #include "CKAll.h"
 #include "ToolboxGuids.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorSinusMeshdeformDecl();
 CKERROR CreateSinusMeshdeformProto(CKBehaviorPrototype **pproto);
@@ -163,7 +164,7 @@ int SinusMeshdeform(const CKBehaviorContext &behcontext)
     }
 
     // Get wave parameters pointer
-    SinusWaveParams *waveParams = *(SinusWaveParams **)beh->GetLocalParameterReadDataPtr(LOCAL_WAVE_PARAMS);
+    SinusWaveParams *waveParams = *CKReadLocal<SinusWaveParams *>(beh, LOCAL_WAVE_PARAMS);
 
     // Update time and phase for each wave
     for (int i = 0; i < sinusCount; i++)
@@ -264,7 +265,7 @@ CKERROR SinusMeshdeformCallBack(const CKBehaviorContext &behcontext)
             CKDWORD stride = 0;
             VxVector *modVerts = (VxVector *)mesh->GetModifierVertices(&stride);
 
-            VxVector *savedVerts = (VxVector *)beh->GetLocalParameterReadDataPtr(LOCAL_VERTEX_ARRAY);
+            auto savedVerts = CKReadLocal<VxVector>(beh, LOCAL_VERTEX_ARRAY);
             if (!savedVerts)
                 return CKBR_OK;
 

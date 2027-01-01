@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorCounterDecl();
 CKERROR CreateCounterProto(CKBehaviorPrototype **);
@@ -141,7 +142,7 @@ int CounterV2(const CKBehaviorContext &behcontext)
     if (!step)
         ++step;
 
-    int &currentValue = *(int *)pout->GetWriteDataPtr();
+    int &currentValue = *CKWrite<int>(pout);
 
     if (beh->IsInputActive(0))
     { // if we get in by the "In" IO ...

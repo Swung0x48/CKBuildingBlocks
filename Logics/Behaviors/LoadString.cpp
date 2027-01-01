@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorLoadStringDecl();
 CKERROR CreateLoadStringProto(CKBehaviorPrototype **);
@@ -63,8 +64,8 @@ int LoadString(const CKBehaviorContext &behcontext)
     // Input / Outputs
     beh->ActivateInput(0, FALSE);
 
-    CKSTRING string = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
-    XString filename(string);
+    auto string = CKReadInput<char>(beh, 0);
+    XString filename(string.CStr());
 #ifdef __ANDROID__
     if (behcontext.Context->GetPathManager()->ResolveFileName(filename, DATA_PATH_IDX, -1) != CK_OK)
     {

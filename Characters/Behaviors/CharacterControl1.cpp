@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKERROR CreateCharacterControllerBehaviorProto(CKBehaviorPrototype **pproto);
 int DoCharacterController(const CKBehaviorContext &behcontext);
@@ -158,7 +159,7 @@ int DoCharacterController(const CKBehaviorContext &behcontext)
         animrun->SetCanBeInterrupt(FALSE);
 
     CKParameterLocal *varray = NULL;
-    int *tab = (int *)beh->GetLocalParameterReadDataPtr(0);
+    auto tab = CKReadLocal<int>(beh, 0);
 
     if (!tab)
         return CKBR_PARAMETERERROR;

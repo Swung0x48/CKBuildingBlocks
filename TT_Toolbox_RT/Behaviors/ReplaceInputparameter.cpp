@@ -7,6 +7,7 @@
 ////////////////////////////////////////////
 #include "CKAll.h"
 #include "ToolboxGuids.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorReplaceInputparameterDecl();
 CKERROR CreateReplaceInputparameterProto(CKBehaviorPrototype **pproto);
@@ -185,25 +186,25 @@ int ReplaceInputparameter(const CKBehaviorContext &behcontext)
     }
 
     // Get parameter names
-    const char *getParamName = (const char *)beh->GetInputParameterReadDataPtr(1);
-    const char *setParamName = (const char *)beh->GetInputParameterReadDataPtr(3);
+    auto getParamName = CKReadInput<char>(beh, 1);
+    auto setParamName = CKReadInput<char>(beh, 3);
 
     // Check Get-Parametername
-    if (!getParamName || strcmp(getParamName, "") == 0)
+    if (!getParamName || strcmp(getParamName.CStr(), "") == 0)
     {
         ctx->OutputToConsole("TT ReplaceInputparameter: no Get-Parametername specified!", TRUE);
         return CKBR_PARAMETERERROR;
     }
 
     // Check Set-Parametername  
-    if (!setParamName || strcmp(setParamName, "") == 0)
+    if (!setParamName || strcmp(setParamName.CStr(), "") == 0)
     {
         ctx->OutputToConsole("TT ReplaceInputparameter: no Set-Parametername specified!", TRUE);
         return CKBR_PARAMETERERROR;
     }
 
     // Find the source parameter in Get-Script
-    CKParameter *sourceParam = FindOrLinkParameter(ctx, getScript, getParamName, FALSE, NULL);
+    CKParameter *sourceParam = FindOrLinkParameter(ctx, getScript, getParamName.CStr(), FALSE, NULL);
     if (!sourceParam)
     {
         ctx->OutputToConsole("TT ReplaceInputparameter: Get-Parameter not found!", TRUE);
@@ -211,7 +212,7 @@ int ReplaceInputparameter(const CKBehaviorContext &behcontext)
     }
 
     // Link all matching input parameters in Set-Script to the source parameter
-    CKParameter *result = FindOrLinkParameter(ctx, setScript, setParamName, TRUE, sourceParam);
+    CKParameter *result = FindOrLinkParameter(ctx, setScript, setParamName.CStr(), TRUE, sourceParam);
     if (result)
     {
         ctx->OutputToConsole("TT ReplaceInputparameter: Set-Parameter not found!", TRUE);

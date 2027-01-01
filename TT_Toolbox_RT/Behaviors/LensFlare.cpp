@@ -8,6 +8,7 @@
 #include "CKAll.h"
 #include "ToolboxGuids.h"
 #include <math.h>
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorTTLensFlareDecl();
 CKERROR CreateTTLensFlareProto(CKBehaviorPrototype **pproto);
@@ -140,7 +141,7 @@ int LensFlareRenderCallback(CKRenderContext *dev, void *arg, CKBehavior *beh)
     beh->GetInputParameterValue(4, &destBlend);
 
     // Get flare data
-    FlareData **dataPtr = (FlareData **)beh->GetLocalParameterReadDataPtr(LOCAL_FLARE_DATA);
+    auto dataPtr = CKReadLocal<FlareData *>(beh, LOCAL_FLARE_DATA);
     if (!dataPtr || !*dataPtr)
         return 1;
 
@@ -483,7 +484,7 @@ int TTLensFlare(const CKBehaviorContext &behcontext)
 
     // Get data array
     CKDataArray *array = (CKDataArray *)beh->GetInputParameterObject(0);
-    FlareData **dataPtr = (FlareData **)beh->GetLocalParameterReadDataPtr(LOCAL_FLARE_DATA);
+    auto dataPtr = CKReadLocal<FlareData *>(beh, LOCAL_FLARE_DATA);
     
     if (array && dataPtr && *dataPtr)
     {
@@ -594,7 +595,7 @@ CKERROR LensFlareCallBack(const CKBehaviorContext &behcontext)
     case CKM_BEHAVIORDETACH:
     {
         // Free flare data
-        FlareData **dataPtr = (FlareData **)beh->GetLocalParameterReadDataPtr(LOCAL_FLARE_DATA);
+        auto dataPtr = CKReadLocal<FlareData *>(beh, LOCAL_FLARE_DATA);
         if (dataPtr && *dataPtr)
         {
             FlareData *data = *dataPtr;

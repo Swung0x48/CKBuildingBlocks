@@ -7,6 +7,7 @@
 /////////////////////////////////
 #include "CKAll.h"
 #include "ToolboxGuids.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorBitmapFontDecl();
 CKERROR CreateBitmapFontProto(CKBehaviorPrototype **pproto);
@@ -101,7 +102,7 @@ int BitmapFont(const CKBehaviorContext &behcontext)
     scale.y = 1.0f;
     beh->GetInputParameterValue(2, &scale);
 
-    const char *text = (const char *)beh->GetInputParameterReadDataPtr(3);
+    auto text = CKReadInput<char>(beh, 3);
     if (!text)
         return CKBR_OK;
 
@@ -116,8 +117,8 @@ int BitmapFont(const CKBehaviorContext &behcontext)
     memset(&color, 0, sizeof(color));
     beh->GetInputParameterValue(7, &color);
 
-    float *uvTable = *(float **)beh->GetLocalParameterReadDataPtr(0);
-    int textLen = (int)strlen(text);
+    float *uvTable = *CKReadLocal<float *>(beh, 0);
+    int textLen = (int)strlen(text.CStr());
 
     // Create mesh and entity for rendering
     CKMesh *mesh = (CKMesh *)context->CreateObject(CKCID_MESH, "Mesh");
@@ -200,7 +201,7 @@ CKERROR BitmapFontCallBack(const CKBehaviorContext &behcontext)
             CKDestroyObject(entity);
         }
 
-        float **uvTable = (float **)beh->GetLocalParameterReadDataPtr(0);
+        auto uvTable = CKReadLocal<float *>(beh, 0);
         if (uvTable && *uvTable)
         {
             delete[] *uvTable;

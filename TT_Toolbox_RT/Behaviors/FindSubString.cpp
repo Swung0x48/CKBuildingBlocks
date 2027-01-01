@@ -7,6 +7,7 @@
 /////////////////////////////////////
 #include "CKAll.h"
 #include "ToolboxGuids.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorFindSubStringDecl();
 CKERROR CreateFindSubStringProto(CKBehaviorPrototype **pproto);
@@ -73,8 +74,8 @@ int FindSubString(const CKBehaviorContext &behcontext)
     int inputCount = beh->GetInputParameterCount();
     for (int i = 1; i < inputCount; i++)
     {
-        const char *str = (const char *)beh->GetInputParameterReadDataPtr(i);
-        if (FindSubStringInName(name, str))
+        auto str = CKReadInput<char>(beh, i);
+        if (FindSubStringInName(name, str.CStr()))
         {
             beh->ActivateOutput(i, TRUE);
             beh->SetOutputParameterValue(0, &i);

@@ -10,6 +10,7 @@
 
 #include <math.h>
 #include <stdlib.h>
+#include "../../CKLent.h"
 
 // Wave parameters structure
 struct WaveParams
@@ -204,8 +205,8 @@ int PMSMeshdeform(const CKBehaviorContext &behcontext)
     beh->SetLocalParameterValue(LOCAL_TIME, &time);
 
     // Get wave parameters
-    WaveParams *waveY = (WaveParams *)beh->GetLocalParameterReadDataPtr(LOCAL_WAVE_X);
-    WaveParams *waveX = (WaveParams *)beh->GetLocalParameterReadDataPtr(LOCAL_WAVE_Y);
+    auto waveY = CKReadLocal<WaveParams>(beh, LOCAL_WAVE_X);
+    auto waveX = CKReadLocal<WaveParams>(beh, LOCAL_WAVE_Y);
 
     // Get wind matrix
     VxMatrix windMatrix;
@@ -288,7 +289,7 @@ CKERROR PMSMeshdeformCallBack(const CKBehaviorContext &behcontext)
             CKDWORD stride = 0;
             VxVector *positions = (VxVector *)mesh->GetPositionsPtr(&stride);
 
-            VxVector *originalPositions = (VxVector *)beh->GetLocalParameterReadDataPtr(LOCAL_VERTEX_ARRAY);
+            auto originalPositions = CKReadLocal<VxVector>(beh, LOCAL_VERTEX_ARRAY);
             if (!originalPositions)
                 return CKBR_OK;
 

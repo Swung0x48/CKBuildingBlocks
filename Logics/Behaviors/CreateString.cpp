@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorCreateStringDecl();
 CKERROR CreateCreateStringProto(CKBehaviorPrototype **);
@@ -76,9 +77,7 @@ int CreateString(const CKBehaviorContext &behcontext)
     int pincount = beh->GetInputParameterCount();
 
     // We get the in
-    CKSTRING delim = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
-    if (!delim)
-        delim = "";
+    auto delim = CKReadInput<char>(beh, 0).Or("");
 
     // We get the string
     CKSTRING string = (CKSTRING)beh->GetOutputParameterWriteDataPtr(0);
@@ -181,7 +180,7 @@ int CreateString(const CKBehaviorContext &behcontext)
         }
 
         if (i != 1)
-            buffer << delim;
+            buffer << delim.CStr();
         buffer << paramstring;
 
         // Deletion of the string of the current parameter

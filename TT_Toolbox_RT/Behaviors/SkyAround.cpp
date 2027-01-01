@@ -7,6 +7,7 @@
 ////////////////////////////////
 #include "CKAll.h"
 #include "ToolboxGuids.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorTTSkyAroundDecl();
 CKERROR CreateTTSkyAroundProto(CKBehaviorPrototype **);
@@ -390,7 +391,7 @@ CKERROR SkyAroundCallBack(const CKBehaviorContext &behcontext)
     case CKM_BEHAVIORDELETE:
     case CKM_BEHAVIORRESET:
     {
-        Effect_ProjMat *efp = (Effect_ProjMat *)beh->GetLocalParameterWriteDataPtr(0);
+        auto efp = CKWriteLocal<Effect_ProjMat>(beh, 0);
         if (efp && efp->cube)
         {
             CKDestroyObject(efp->cube);

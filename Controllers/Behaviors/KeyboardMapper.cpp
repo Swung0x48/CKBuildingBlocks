@@ -8,6 +8,7 @@
 #include "CKAll.h"
 
 #include "../ControllersParams.h"
+#include "../../CKLent.h"
 
 CKERROR CreateKeyboardMapperBehaviorProto(CKBehaviorPrototype **pproto);
 int KeyboardMapper(const CKBehaviorContext &behcontext);
@@ -104,7 +105,7 @@ int KeyboardMapper(const CKBehaviorContext &behcontext)
         return CKBR_GENERICERROR;
     }
 
-    mappedKey *keyBinded = (mappedKey *)beh->GetLocalParameterWriteDataPtr(0);
+    auto keyBinded = CKWriteLocal<mappedKey>(beh, 0);
     int keyBindedNumber = 0;
     beh->GetLocalParameterValue(1, &keyBindedNumber);
 
@@ -139,7 +140,7 @@ CKERROR KeyboardMapperCB(const CKBehaviorContext &behcontext)
 
     case CKM_BEHAVIORLOAD:
     {
-        mappedKey *keyBinded = (mappedKey *)beh->GetLocalParameterWriteDataPtr(0);
+        auto keyBinded = CKWriteLocal<mappedKey>(beh, 0);
         int keyBindedNumber;
         beh->GetLocalParameterValue(1, &keyBindedNumber);
         for (int i = 0; i < keyBindedNumber; i++)

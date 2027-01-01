@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 #define MAX_TRACKS 30
 
@@ -116,7 +117,7 @@ int BlurObject(const CKBehaviorContext &behcontext)
 
     if (is_bluring)
     {
-        VAR_MAT *var_mat = (VAR_MAT *)beh->GetLocalParameterWriteDataPtr(0);
+        auto var_mat = CKWriteLocal<VAR_MAT>(beh, 0);
         if (beh->IsInputActive(1))
         { // We enter by 'OFF'
 

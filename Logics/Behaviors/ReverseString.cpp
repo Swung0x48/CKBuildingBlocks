@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorReverseStringDecl();
 CKERROR CreateReverseStringProto(CKBehaviorPrototype **);
@@ -59,7 +60,7 @@ int ReverseString(const CKBehaviorContext &behcontext)
 
     beh->ActivateInput(0, FALSE);
 
-    char *string = (char*)beh->GetInputParameterReadDataPtr(0);
+    auto string = CKReadInput<char>(beh, 0);
     int len, i, lim;
     char tmp;
 
@@ -69,7 +70,7 @@ int ReverseString(const CKBehaviorContext &behcontext)
         return (CKBR_OK);
     }
 
-    len = (int)strlen(string);
+    len = (int)strlen(string.CStr());
 
     lim = len / 2;
     len--;

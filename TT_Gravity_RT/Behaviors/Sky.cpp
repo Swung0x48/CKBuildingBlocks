@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "SkyState.h"
+#include "../../CKLent.h"
 
 #define TERRATOOLS_GUID CKGUID(0x56495254, 0x4f4f4c53)
 
@@ -369,7 +370,7 @@ int Sky(const CKBehaviorContext &behcontext)
         ent->AddPostRenderCallBack(SkyPostRenderCallback, efp_ptr);
     }
 
-    Effect_ProjMat *efp_ptr = (Effect_ProjMat *)beh->GetLocalParameterReadDataPtr(SKY_AROUND);
+    auto efp_ptr = CKReadLocal<Effect_ProjMat>(beh, SKY_AROUND);
 
     CK3dEntity *ent = efp_ptr->entity;
     if (!ent)
@@ -610,7 +611,7 @@ void GetSkyImage(CKBehavior *beh, SkyImage *out)
     CKParameter *p = beh->GetLocalParameter(SKY_AROUND);
     if (!p || p->GetDataSize() != (int)sizeof(Effect_ProjMat))
         return;
-    const Effect_ProjMat *efp = (const Effect_ProjMat *)p->GetReadDataPtr(FALSE);
+    auto efp = CKRead<Effect_ProjMat>(p, FALSE);
     if (!efp)
         return;
     out->exists = 1;
@@ -626,7 +627,7 @@ bool SetSkyImage(CKBehavior *beh, const SkyImage *in)
     CKParameter *p = beh->GetLocalParameter(SKY_AROUND);
     if (!in->exists || !p || p->GetDataSize() != (int)sizeof(Effect_ProjMat))
         return false;
-    Effect_ProjMat *efp = (Effect_ProjMat *)p->GetWriteDataPtr();
+    auto efp = CKWrite<Effect_ProjMat>(p);
     if (!efp)
         return false;
     CKContext *ctx = beh->GetCKContext();

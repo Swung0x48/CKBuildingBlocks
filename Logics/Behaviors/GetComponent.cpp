@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorGetComponentDecl();
 CKERROR CreateGetComponentProto(CKBehaviorPrototype **);
@@ -200,7 +201,7 @@ int GetComponent(const CKBehaviorContext &behcontext)
         CKStructStruct *data = pm->GetStructDescByType(pin->GetType());
         if (data)
         {
-            CK_ID *ids = (CK_ID *)pin->GetReadDataPtr();
+            auto ids = CKRead<CK_ID>(pin);
             for (int i = 0; i < data->NbData; ++i)
             {
                 CKParameterOut *pout = (CKParameterOut *)behcontext.Context->GetObject(ids[i]);

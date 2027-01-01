@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorReadConfigDecl();
 CKERROR CreateReadConfigProto(CKBehaviorPrototype **);
@@ -64,20 +65,20 @@ int ReadConfig(const CKBehaviorContext &behcontext)
     // IO Activation
     beh->ActivateInput(0, FALSE);
 
-    CKSTRING section = (CKSTRING)beh->GetInputParameterReadDataPtr(SECTION);
+    auto section = CKReadInput<char>(beh, SECTION);
 
-    CKSTRING entry = (CKSTRING)beh->GetInputParameterReadDataPtr(ENTRY);
+    auto entry = CKReadInput<char>(beh, ENTRY);
 
     char buffer[256] = {0};
     buffer[0] = '\0';
 
     VxConfig cfg;
 
-    cfg.OpenSection(section, VxConfig::READ);
+    cfg.OpenSection(section.CStr(), VxConfig::READ);
 
-    int len = cfg.ReadStringEntry(entry, buffer);
+    int len = cfg.ReadStringEntry(entry.CStr(), buffer);
 
-    cfg.CloseSection(section);
+    cfg.CloseSection(section.CStr());
 
     if (len < 0)
     {

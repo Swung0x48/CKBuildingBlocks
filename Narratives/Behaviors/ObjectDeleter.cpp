@@ -1,4 +1,5 @@
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKERROR CreateObjectDeleterProto(CKBehaviorPrototype **pproto);
 int ObjectDeleter(const CKBehaviorContext &context);
@@ -58,7 +59,7 @@ int ObjectDeleter(const CKBehaviorContext &context)
 
     if (beh->GetInputParameter(1)) // new version
     {
-        CKDependencies *dep = *(CKDependencies **)beh->GetInputParameterReadDataPtr(1);
+        CKDependencies *dep = *CKReadInput<CKDependencies *>(beh, 1);
 
         CKObject *beo = beh->GetInputParameterObject(0);
         if (!beo)
@@ -69,7 +70,7 @@ int ObjectDeleter(const CKBehaviorContext &context)
     }
     else // Old version
     {
-        CKDependencies *dep = *(CKDependencies **)beh->GetInputParameterReadDataPtr(0);
+        CKDependencies *dep = *CKReadInput<CKDependencies *>(beh, 0);
 
         CKBeObject *beo = beh->GetTarget();
         if (!beo)

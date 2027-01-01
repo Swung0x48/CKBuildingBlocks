@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 #define FONT_ITALIC    0x1
 #define FONT_UNDERLINE 0x2
@@ -31,10 +32,10 @@ static void AppendTextDisplayParameter(XString &buffer, CKParameter *param, XArr
 
     if (param->GetGUID() == CKPGUID_STRING)
     {
-        const char *text = (const char *)param->GetReadDataPtr(TRUE);
+        auto text = CKRead<char>(param, TRUE);
         if (text && *text)
         {
-            buffer << text;
+            buffer << text.CStr();
             buffer << " ";
         }
         return;
@@ -228,10 +229,10 @@ CKERROR TextDisplayCallBackObject(const CKBehaviorContext &behcontext)
             // we create a font info
             tdFontInfo fi;
             // font name
-            CKSTRING font = (CKSTRING)beh->GetLocalParameterReadDataPtr(3);
+            auto font = CKReadLocal<char>(beh, 3);
             if (font)
             {
-                strncpy(fi.m_FaceName, font, sizeof(fi.m_FaceName) - 1);
+                strncpy(fi.m_FaceName, font.CStr(), sizeof(fi.m_FaceName) - 1);
                 fi.m_FaceName[sizeof(fi.m_FaceName) - 1] = '\0';
             }
             else

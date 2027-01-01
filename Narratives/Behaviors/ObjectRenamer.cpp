@@ -1,4 +1,5 @@
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKERROR CreateObjectRenameProto(CKBehaviorPrototype **pproto);
 int ObjectRename(const CKBehaviorContext &context);
@@ -55,8 +56,8 @@ int ObjectRename(const CKBehaviorContext &context)
     if (!beo)
         return CKBR_OWNERERROR;
 
-    CKSTRING name = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
-    beo->SetName(name);
+    auto name = CKReadInput<char>(beh, 0);
+    beo->SetName(name.CStr());
 
     return CKBR_OK;
 }

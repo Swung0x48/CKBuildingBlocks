@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorLensFlareDecl();
 CKERROR CreateLensFlareProto(CKBehaviorPrototype **);
@@ -187,7 +188,7 @@ int LensFlare(const CKBehaviorContext &behcontext)
     {
         CKDataArray *array = (CKDataArray *)beh->GetInputParameterObject(0);
         // Reading Flares Values
-        FlaresArray *flares = *(FlaresArray **)beh->GetLocalParameterReadDataPtr(0);
+        FlaresArray *flares = *CKReadLocal<FlaresArray *>(beh, 0);
         if (array)
         {
             // Array Specified
@@ -302,7 +303,7 @@ CKERROR LensFlareCallback(const CKBehaviorContext &behcontext)
     break;
     case CKM_BEHAVIORDELETE:
     {
-        FlaresArray *flares = *(FlaresArray **)beh->GetLocalParameterReadDataPtr(0);
+        FlaresArray *flares = *CKReadLocal<FlaresArray *>(beh, 0);
         delete flares;
     }
     break;
@@ -394,7 +395,7 @@ void RenderLensFlare(CKRenderContext *dev, void *arg)
     if (!light)
         return;
 
-    FlaresArray *flaresarray = *(FlaresArray **)beh->GetLocalParameterReadDataPtr(0);
+    FlaresArray *flaresarray = *CKReadLocal<FlaresArray *>(beh, 0);
     if (!flaresarray)
         return;
 

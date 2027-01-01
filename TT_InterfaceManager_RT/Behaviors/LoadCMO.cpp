@@ -7,6 +7,7 @@
 /////////////////////////////////////////////////////
 #include "CKAll.h"
 #include "InterfaceManager.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorLoadCMODecl();
 CKERROR CreateLoadCMOProto(CKBehaviorPrototype **pproto);
@@ -50,7 +51,7 @@ int LoadCMO(const CKBehaviorContext &behcontext)
     CKBehavior *beh = behcontext.Behavior;
     CKContext *context = behcontext.Context;
 
-    CKSTRING name = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
+    auto name = CKReadInput<char>(beh, 0);
 
     InterfaceManager *man = InterfaceManager::GetManager(context);
     if (!man)
@@ -67,7 +68,7 @@ int LoadCMO(const CKBehaviorContext &behcontext)
         return CKBR_OK;
     }
 
-    man->SetCmoName(name);
+    man->SetCmoName(name.CStr());
     man->PostPlayerCommand(TT_PLAYER_COMMAND_CMO_LOAD, 0, 0, man->GetCmoName());
     beh->ActivateOutput(0);
 

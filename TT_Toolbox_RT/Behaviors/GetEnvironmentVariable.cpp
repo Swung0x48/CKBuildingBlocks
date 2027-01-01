@@ -9,6 +9,7 @@
 #include "ToolboxGuids.h"
 
 #include <stdlib.h>
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorGetEnvironmentVariableDecl();
 CKERROR CreateGetEnvironmentVariableProto(CKBehaviorPrototype **pproto);
@@ -57,7 +58,7 @@ int GetEnvironmentVariable(const CKBehaviorContext &behcontext)
 
     beh->ActivateInput(0, FALSE);
 
-    CKSTRING varName = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
+    auto varName = CKReadInput<char>(beh, 0);
     if (!varName)
     {
         beh->ActivateOutput(1);
@@ -65,7 +66,7 @@ int GetEnvironmentVariable(const CKBehaviorContext &behcontext)
         return CKBR_PARAMETERERROR;
     }
 
-    const char *env = getenv(varName);
+    const char *env = getenv(varName.CStr());
     if (!env)
     {
         beh->ActivateOutput(1);

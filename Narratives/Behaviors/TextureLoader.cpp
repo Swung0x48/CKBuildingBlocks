@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorTextureLoaderDecl();
 CKERROR CreateTextureLoaderProto(CKBehaviorPrototype **);
@@ -130,7 +131,7 @@ int TextureLoader(const CKBehaviorContext &behcontext)
 
             beh->ActivateInput(0, FALSE);
 
-            XString fname((CKSTRING)beh->GetInputParameterReadDataPtr(0));
+            XString fname(CKReadInput<char>(beh, 0).CStr());
             CKERROR res = CK_OK;
             if (!fname.Length())
             {
@@ -185,7 +186,7 @@ int TextureLoader(const CKBehaviorContext &behcontext)
             }
 
             // fill loadInfo structure
-            LoadInfo->TextureFile = ((CKSTRING)beh->GetInputParameterReadDataPtr(0));
+            LoadInfo->TextureFile = (CKReadInput<char>(beh, 0).CStr());
 
             ctx->GetPathManager()->ResolveFileName(LoadInfo->TextureFile, BITMAP_PATH_IDX);
 

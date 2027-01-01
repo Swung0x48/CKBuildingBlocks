@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorNoiseDecl();
 CKERROR CreateNoiseProto(CKBehaviorPrototype **);
@@ -267,7 +268,7 @@ int Noise(const CKBehaviorContext &behcontext)
         if (beh->GetVersion() < 0x00020000) // Old Version with vertices stuffed inside
         {
             // we get the saved position
-            VxVector *savePos = (VxVector *)beh->GetLocalParameterWriteDataPtr(0);
+            auto savePos = CKWriteLocal<VxVector>(beh, 0);
 
             CKBYTE *temparray = varray;
             for (int i = 0; i < pointsNumber; i++, temparray += vStride)

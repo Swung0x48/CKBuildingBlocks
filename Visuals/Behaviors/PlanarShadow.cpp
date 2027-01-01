@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorPlanarShadowDecl();
 CKERROR CreatePlanarShadowProto(CKBehaviorPrototype **pproto);
@@ -512,7 +513,7 @@ int PlanarShadowPostRenderCallBack(CKRenderContext *rc, CKRenderObject *obj, voi
             continue;
 
         CKParameterOut *pout = ent->GetAttributeParameter(att);
-        CK_ID *paramids = (CK_ID *)pout->GetReadDataPtr();
+        auto paramids = CKRead<CK_ID>(pout);
 
         pout = (CKParameterOut *)ctx->GetObject(paramids[0]);
         int objectflag = 1;
@@ -523,7 +524,7 @@ int PlanarShadowPostRenderCallBack(CKRenderContext *rc, CKRenderObject *obj, voi
             continue;
 
         pout = (CKParameterOut *)ctx->GetObject(paramids[1]);
-        CKMesh *mesh = (CKMesh *)ctx->GetObject(*(CK_ID *)pout->GetReadDataPtr());
+        CKMesh *mesh = (CKMesh *)ctx->GetObject(*CKRead<CK_ID>(pout));
         CKBOOL hierarchy = TRUE;
         if (mesh)
             hierarchy = FALSE;

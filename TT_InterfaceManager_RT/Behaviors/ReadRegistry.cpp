@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "RegistryUtils.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorReadRegistryDecl();
 CKERROR CreateReadRegistryProto(CKBehaviorPrototype **pproto);
@@ -78,9 +79,7 @@ int ReadRegistry(const CKBehaviorContext &behcontext)
     CKBOOL saveArrayMode = FALSE;
     beh->GetLocalParameterValue(0, &saveArrayMode);
 
-    const char *regSection = (const char *)beh->GetInputParameterReadDataPtr(0);
-    if (!regSection)
-        regSection = "";
+    auto regSection = CKReadInput<char>(beh, 0).Or("");
 
     CKDWORD data = 0;
     char str[ReadRegistryStringSize];
@@ -88,9 +87,7 @@ int ReadRegistry(const CKBehaviorContext &behcontext)
     if (!saveArrayMode)
     {
         // Retail TT_ReadRegistry (0x10007A00), single value: Reg-Section is the key as given.
-        const char *regEntry = (const char *)beh->GetInputParameterReadDataPtr(1);
-        if (!regEntry)
-            regEntry = "";
+        auto regEntry = CKReadInput<char>(beh, 1).Or("");
 
         CKParameterOut *out = beh->GetOutputParameter(0);
         if (!out)
@@ -102,11 +99,11 @@ int ReadRegistry(const CKBehaviorContext &behcontext)
         if (guid == CKPGUID_INT || guid == CKPGUID_FLOAT || guid == CKPGUID_BOOL)
         {
             // Float and bool outputs take the raw REG_DWORD bits as well.
-            value = ReadDwordFromRegistry(beh, context, regSection, regEntry, &data);
+            value = ReadDwordFromRegistry(beh, context, regSection.CStr(), regEntry.CStr(), &data);
         }
         else if (guid == CKPGUID_STRING)
         {
-            value = ReadStringFromRegistry(beh, context, regSection, regEntry, str);
+            value = ReadStringFromRegistry(beh, context, regSection.CStr(), regEntry.CStr(), str);
             size = ReadRegistryStringSize;
         }
         else
@@ -116,7 +113,7 @@ int ReadRegistry(const CKBehaviorContext &behcontext)
 
 #ifdef __ANDROID__
         if (auto *manager = InterfaceManager::GetManager(context))
-            manager->NotifyRegistryRead(regSection, regEntry, guid, value != NULL);
+            manager->NotifyRegistryRead(regSection.CStr(), regEntry.CStr(), guid, value != NULL);
 #endif
 
         // A failed read has already activated FAILED; retail still sets the output from a
@@ -136,9 +133,9 @@ int ReadRegistry(const CKBehaviorContext &behcontext)
         return CKBR_OK;
     }
 
-    const char *arrayToLoad = (const char *)beh->GetInputParameterReadDataPtr(3);
-    XString base(regSection);
-    base << "\\" << (arrayToLoad ? arrayToLoad : "") << "\\";
+    auto arrayToLoad = CKReadInput<char>(beh, 3);
+    XString base(regSection.CStr());
+    base << "\\" << (arrayToLoad ? arrayToLoad.CStr() : "") << "\\";
 
     const int cols = array->GetColumnCount();
     const int rows = array->GetRowCount();

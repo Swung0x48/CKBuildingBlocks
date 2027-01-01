@@ -7,6 +7,7 @@
 /////////////////////////////////////////////////////
 #include "CKAll.h"
 #include "ArrayGeneralFunctions.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorArrayIteratorIfDecl();
 CKERROR CreateArrayIteratorIfProto(CKBehaviorPrototype **);
@@ -93,7 +94,7 @@ int ArrayIteratorIf(const CKBehaviorContext &behcontext)
     else
     { // we've entered by next
         beh->ActivateInput(1, FALSE);
-        int *pindex = (int *)pout->GetWriteDataPtr();
+        auto pindex = CKWrite<int>(pout);
         index = (*pindex) + 1;
     }
 

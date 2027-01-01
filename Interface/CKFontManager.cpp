@@ -8,6 +8,7 @@
 #include <stdio.h>
 
 #include "CKFontManager.h"
+#include "../CKLent.h"
 
 #if !(defined(_WIN32) || defined(WIN32)) && !defined(FONTMANAGER_NOSYSFONT)
 #include "VxFontSearch.h"
@@ -756,7 +757,7 @@ void CKFontManager::OnTextureToBeDeleted()
 				CKParameterLocal *pl = (CKParameterLocal *)m_Context->GetObject(ids[j]);
 				if (pl && (pl->GetGUID() == CKPGUID_FONT))
 				{
-					int *value = (int *)pl->GetWriteDataPtr();
+					auto value = CKWrite<int>(pl);
 					if (*value == (index + 1))
 						*value = 0;
 					else if (*value > (index + 1))
@@ -772,7 +773,7 @@ void CKFontManager::OnTextureToBeDeleted()
 				CKParameterOut *pl = (CKParameterOut *)m_Context->GetObject(ids[j]);
 				if (pl && (pl->GetGUID() == CKPGUID_FONT))
 				{
-					int *value = (int *)pl->GetWriteDataPtr();
+					auto value = CKWrite<int>(pl);
 					if (*value == (index + 1))
 						*value = 0;
 					else if (*value > (index + 1))

@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKERROR CreateAnimationSynchroBehaviorProto(CKBehaviorPrototype **pproto);
 int DoAnimationSynchro(const CKBehaviorContext &behcontext);
@@ -47,7 +48,7 @@ CKERROR DaSyncCharacterCB(const CKBehaviorContext &behcontext)
     {
     case CKM_BEHAVIORCREATE:
     {
-        CKBYTE *Info = (CKBYTE *)beh->GetLocalParameterReadDataPtr(1);
+        auto Info = CKReadLocal<CKBYTE>(beh, 1);
         CKDWORD *val = (CKDWORD *)Info;
         if (*val == 0)
         {
@@ -69,7 +70,7 @@ CKERROR DaSyncCharacterCB(const CKBehaviorContext &behcontext)
         if (!carac)
             return CKBR_OWNERERROR;
 
-        CKBYTE *Info = (CKBYTE *)beh->GetLocalParameterWriteDataPtr(1);
+        auto Info = CKWriteLocal<CKBYTE>(beh, 1);
         int index = 0;
         int i, j, nbanim = 0;
         int NbMessage;
@@ -245,7 +246,7 @@ int DoAnimationSynchro(const CKBehaviorContext &behcontext)
     beh->GetLocalParameterValue(0, &TheArray);
 
     //----- Synchro Data
-    CKBYTE *Info = (CKBYTE *)beh->GetLocalParameterReadDataPtr(1);
+    auto Info = CKReadLocal<CKBYTE>(beh, 1);
     int size, index = 0;
     int nbanim = 0;
     memcpy(&size, &Info[index], 4);

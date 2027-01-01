@@ -7,6 +7,7 @@
 /////////////////////////////////////////////////////
 #include "CKAll.h"
 #include "InterfaceManager.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorCreateNewGameInfoDecl();
 CKERROR CreateCreateNewGameInfoProto(CKBehaviorPrototype **pproto);
@@ -53,7 +54,7 @@ int CreateNewGameInfo(const CKBehaviorContext &behcontext)
     CKBehavior *beh = behcontext.Behavior;
     CKContext *context = behcontext.Context;
 
-    CKSTRING path = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
+    auto path = CKReadInput<char>(beh, 0);
 
     InterfaceManager *man = InterfaceManager::GetManager(context);
     if (!man)
@@ -74,7 +75,7 @@ int CreateNewGameInfo(const CKBehaviorContext &behcontext)
         return CKBR_OK;
     }
 
-    gameInfo = new CGameInfo(path ? path : man->GetDefaultRegistryPath());
+    gameInfo = new CGameInfo(path ? path.CStr() : man->GetDefaultRegistryPath());
     man->SetGameInfo(gameInfo);
 
     beh->SetOutputParameterValue(0, &gameInfo, sizeof(CGameInfo *));

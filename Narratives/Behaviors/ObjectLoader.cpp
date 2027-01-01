@@ -1,4 +1,5 @@
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKERROR CreateObjectLoaderProto(CKBehaviorPrototype **pproto);
 int ObjectLoader(const CKBehaviorContext &context);
@@ -80,7 +81,7 @@ CKERROR ObjectLoaderCB(const CKBehaviorContext &behcontext)
 
     if (behcontext.CallbackMessage == CKM_BEHAVIORRESET)
     {
-        XObjectArray *oarray = *(XObjectArray **)beh->GetOutputParameterWriteDataPtr(0);
+        XObjectArray *oarray = *CKWriteOutput<XObjectArray *>(beh, 0);
         if (oarray)
             oarray->Clear();
         beh->GetOutputParameter(0)->DataChanged();
@@ -94,7 +95,7 @@ int ObjectLoader(const CKBehaviorContext &behcontext)
     CKBehavior *beh = behcontext.Behavior;
     CKContext *ctx = behcontext.Context;
 
-    XObjectArray *oarray = *(XObjectArray **)beh->GetOutputParameterWriteDataPtr(0);
+    XObjectArray *oarray = *CKWriteOutput<XObjectArray *>(beh, 0);
 
     // Loading
     if (beh->IsInputActive(0))
@@ -112,8 +113,8 @@ int ObjectLoader(const CKBehaviorContext &behcontext)
         if (ctx->GetCurrentLevel()->GetLevelScene() == scene)
             addtoscene = FALSE;
 
-        CKSTRING fname = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
-        CKSTRING mastername = (CKSTRING)beh->GetInputParameterReadDataPtr(1);
+        auto fname = CKReadInput<char>(beh, 0);
+        auto mastername = CKReadInput<char>(beh, 1);
         CK_CLASSID cid = CKCID_3DOBJECT;
         beh->GetInputParameterValue(2, &cid);
 
@@ -132,7 +133,7 @@ int ObjectLoader(const CKBehaviorContext &behcontext)
         ctx->SetAutomaticLoadMode(CKLOAD_OK, CKLOAD_OK, reuseMeshes ? CKLOAD_USECURRENT : CKLOAD_OK, reuseMaterials ? CKLOAD_USECURRENT : CKLOAD_OK);
 
         // We load the file
-        XString filename(fname);
+        XString filename(fname.CStr());
         behcontext.Context->GetPathManager()->ResolveFileName(filename, DATA_PATH_IDX, -1);
         if (ctx->Load(filename.Str(), array, loadoptions) != CK_OK)
         {
@@ -169,7 +170,7 @@ int ObjectLoader(const CKBehaviorContext &behcontext)
                 if (mastername && *mastername != 0)
                 {
                     const char *objectName = o->GetName();
-                    if (objectName && !strcmp(objectName, mastername))
+                    if (objectName && !strcmp(objectName, mastername.CStr()))
                     {
                         masterobject = o;
                     }

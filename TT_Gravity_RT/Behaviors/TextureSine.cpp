@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 #define TERRATOOLS_GUID CKGUID(0x56495254, 0x4f4f4c53)
 
@@ -74,7 +75,7 @@ int TextureSine(const CKBehaviorContext &behcontext)
     if (!mesh)
         return CKBR_OWNERERROR;
 
-    VxUV *savedUV = (VxUV *)beh->GetLocalParameterReadDataPtr(0);
+    auto savedUV = CKReadLocal<VxUV>(beh, 0);
     if (!savedUV)
         return CKBR_PARAMETERERROR;
 
@@ -163,7 +164,7 @@ CKERROR TextureSineCallBack(const CKBehaviorContext &behcontext)
         if (!uvarray || nbvert <= 0)
             return CKBR_OK;
 
-        VxUV *savePos = (VxUV *)beh->GetLocalParameterWriteDataPtr(0);
+        auto savePos = CKWriteLocal<VxUV>(beh, 0);
         if (!savePos)
             return 0;
 

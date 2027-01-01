@@ -7,6 +7,7 @@
 /////////////////////////////////////////////////////
 #include "CKAll.h"
 #include "ArrayGeneralFunctions.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorArrayLoadDecl();
 CKERROR CreateArrayLoadProto(CKBehaviorPrototype **);
@@ -94,8 +95,8 @@ int ArrayLoad(const CKBehaviorContext &behcontext)
     if (!array)
         return CKBR_OWNERERROR;
 
-    CKSTRING string = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
-    XString filename(string);
+    auto string = CKReadInput<char>(beh, 0);
+    XString filename(string.CStr());
     CKBOOL fileError = FALSE;
     if (CK_OK != behcontext.Context->GetPathManager()->ResolveFileName(filename, DATA_PATH_IDX, -1))
         fileError = TRUE;

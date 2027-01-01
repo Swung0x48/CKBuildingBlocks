@@ -1,6 +1,7 @@
 #include "CKAll.h"
 #include "NodeGrid.h"
 #include "FollowProblem.h"
+#include "../CKLent.h"
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////
 // FollowProblem
@@ -66,7 +67,7 @@ void FollowProblem::Set(FollowStruct *followStruct, Path *path, CKAttributeType 
     CKParameterOut *pout = m_Target->GetAttributeParameter(attrType);
     if (pout)
     {
-        CK_ID *paramids = (CK_ID *)pout->GetReadDataPtr();
+        auto paramids = CKRead<CK_ID>(pout);
         ((CKParameterOut *)m_MessageManager->CKGetObject(paramids[0]))->GetValue(&m_ColisionFilter);
         ((CKParameterOut *)m_MessageManager->CKGetObject(paramids[1]))->GetValue(&m_RadiusColision);
         ((CKParameterOut *)m_MessageManager->CKGetObject(paramids[2]))->GetValue(&m_RadiusAvoid);
@@ -686,7 +687,7 @@ CKBOOL FollowProblem::ScanRadius(CK3dEntity *&entCollision, CK3dEntity *&entAvoi
         CKParameterOut *pout = ent->GetAttributeParameter(m_AttrType);
         if (pout)
         {
-            CK_ID *paramids = (CK_ID *)pout->GetReadDataPtr();
+            auto paramids = CKRead<CK_ID>(pout);
             ((CKParameterOut *)m_MessageManager->CKGetObject(paramids[0]))->GetValue(&colisionFilter);
             if (colisionFilter & m_ColisionFilter)
             {

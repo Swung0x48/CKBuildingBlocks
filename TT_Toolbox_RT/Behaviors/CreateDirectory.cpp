@@ -8,6 +8,7 @@
 #include "CKAll.h"
 #include "ToolboxGuids.h"
 #include "VxWindowFunctions.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorCreateDirectoryDecl();
 CKERROR CreateCreateDirectoryProto(CKBehaviorPrototype **pproto);
@@ -51,8 +52,8 @@ int CreateDirectory(const CKBehaviorContext &behcontext)
 {
     CKBehavior *beh = behcontext.Behavior;
 
-    CKSTRING dir = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
-    if (VxMakeDirectory(dir))
+    auto dir = CKReadInput<char>(beh, 0);
+    if (VxMakeDirectory(dir.CStr()))
     {
         beh->ActivateOutput(0, TRUE);
     }

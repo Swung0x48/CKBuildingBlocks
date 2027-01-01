@@ -7,6 +7,7 @@
 /////////////////////////////////////////////////////
 #include "CKAll.h"
 #include "CKFontManager.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorPushButtonDecl();
 CKERROR CreatePushButtonProto(CKBehaviorPrototype **);
@@ -314,7 +315,7 @@ CKBOOL PushButtonRenderCallback(CKRenderContext *dev, CKRenderObject *ent, void 
     // font->m_ScreenExtents.Set(fontTexture->GetWidth(),fontTexture->GetHeight());
 
     // We get the string
-    CKSTRING string = (CKSTRING)beh->GetInputParameterReadDataPtr(4);
+    auto string = CKReadInput<char>(beh, 4);
     if (!string)
         return TRUE;
 
@@ -327,7 +328,7 @@ CKBOOL PushButtonRenderCallback(CKRenderContext *dev, CKRenderObject *ent, void 
     }
 
     // we draw the button text
-    font->DrawCKText(dev, frame, string, 0, rect, NULL, 4, TRUE);
+    font->DrawCKText(dev, frame, string.CStr(), 0, rect, NULL, 4, TRUE);
 
     // Clipping
     if (isNotClippedToCamera)

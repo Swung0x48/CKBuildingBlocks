@@ -9,6 +9,7 @@
 
 #include "CKAll.h"
 #include "GridManager.h"
+#include "../CKLent.h"
 
 #ifdef CK_LIB
 #define RegisterBehaviorDeclarations    Register_Grids_BehaviorDeclarations
@@ -42,7 +43,7 @@ PLUGIN_EXPORT int CKGetPluginInfoCount() { return 2; }
 void LayerTypeGetLayerByNameString(CKContext *context, CKParameterOut *res, CKParameterIn *p1, CKParameterIn *p2)
 {
     CKGridManager *gm = (CKGridManager *)context->GetManagerByGuid(GRID_MANAGER_GUID);
-    int layerType = gm->GetTypeFromName((const char *)p1->GetReadDataPtr());
+    int layerType = gm->GetTypeFromName(CKRead<char>(p1).CStr());
     res->SetValue(&layerType);
 }
 

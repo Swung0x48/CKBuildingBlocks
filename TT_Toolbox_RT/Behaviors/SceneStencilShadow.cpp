@@ -7,6 +7,7 @@
 /////////////////////////////////////////
 #include "CKAll.h"
 #include "ToolboxGuids.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorSceneStencilShadowDecl();
 CKERROR CreateSceneStencilShadowProto(CKBehaviorPrototype **pproto);
@@ -187,7 +188,7 @@ int StencilShadowRenderCallback(CKRenderContext *dev, CKBehavior *beh)
     CKContext *ctx = dev->GetCKContext();
 
     // Get shadow data
-    StencilShadowObjectData **dataArrayPtr = (StencilShadowObjectData **)beh->GetLocalParameterReadDataPtr(0);
+    auto dataArrayPtr = CKReadLocal<StencilShadowObjectData *>(beh, 0);
     int objectCount = 0;
     beh->GetLocalParameterValue(4, &objectCount);
 
@@ -435,7 +436,7 @@ int SceneStencilShadow(const CKBehaviorContext &behcontext)
 
             // Read attribute parameters
             CKParameterOut *attParam = entity->GetAttributeParameter(attType);
-            CK_ID *attData = (CK_ID *)attParam->GetReadDataPtr(TRUE);
+            auto attData = CKRead<CK_ID>(attParam, TRUE);
 
             // Attribute format: MeshID, Static, ShadowLength, SelfShadow
             int meshId = 0;
@@ -543,7 +544,7 @@ int SceneStencilShadow(const CKBehaviorContext &behcontext)
     }
 
     // Update shadow volumes each frame
-    StencilShadowObjectData **dataArrayPtr = (StencilShadowObjectData **)beh->GetLocalParameterReadDataPtr(0);
+    auto dataArrayPtr = CKReadLocal<StencilShadowObjectData *>(beh, 0);
     int objectCount = 0;
     beh->GetLocalParameterValue(4, &objectCount);
 
@@ -794,7 +795,7 @@ CKERROR SceneStencilShadowCallBack(const CKBehaviorContext &behcontext)
     case CKM_BEHAVIORDETACH:
     {
         // Clean up allocated resources
-        StencilShadowObjectData **dataArrayPtr = (StencilShadowObjectData **)beh->GetLocalParameterReadDataPtr(0);
+        auto dataArrayPtr = CKReadLocal<StencilShadowObjectData *>(beh, 0);
         if (dataArrayPtr && *dataArrayPtr)
         {
             int objectCount = 0;

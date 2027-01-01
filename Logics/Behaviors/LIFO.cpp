@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorLIFODecl();
 CKERROR CreateLIFOProto(CKBehaviorPrototype **);
@@ -86,7 +87,7 @@ int LIFO(const CKBehaviorContext &behcontext)
 
     int a;
 
-    int *buf = (int *)beh->GetLocalParameterWriteDataPtr(0);
+    auto buf = CKWriteLocal<int>(beh, 0);
 
     int sp = 0;
     beh->GetLocalParameterValue(1, &sp);

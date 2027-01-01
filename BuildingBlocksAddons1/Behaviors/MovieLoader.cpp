@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorMovieLoaderDecl();
 CKERROR CreateMovieLoaderProto(CKBehaviorPrototype **);
@@ -63,7 +64,7 @@ int MovieLoader(const CKBehaviorContext &behcontext)
 
     beh->ActivateInput(0, FALSE);
 
-    XString fname((CKSTRING)beh->GetInputParameterReadDataPtr(0));
+    XString fname(CKReadInput<char>(beh, 0).CStr());
     ctx->GetPathManager()->ResolveFileName(fname, BITMAP_PATH_IDX);
 
     // Loading

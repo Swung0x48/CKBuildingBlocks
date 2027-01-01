@@ -7,6 +7,7 @@
 ////////////////////////////////
 #include "CKAll.h"
 #include "ToolboxGuids.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorSaveAlphaDecl();
 CKERROR CreateSaveAlphaProto(CKBehaviorPrototype **pproto);
@@ -71,8 +72,8 @@ int SaveAlpha(const CKBehaviorContext &behcontext)
     }
 
     // Get filename and save
-    CKSTRING filename = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
-    texture->SaveImage(filename, 0);
+    auto filename = CKReadInput<char>(beh, 0);
+    texture->SaveImage(filename.CStr(), 0);
 
     beh->ActivateInput(0, FALSE);
     beh->ActivateOutput(0, TRUE);

@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKERROR MeshModificationsCallBack(const CKBehaviorContext &behcontext)
 {
@@ -47,7 +48,7 @@ CKERROR MeshModificationsCallBack(const CKBehaviorContext &behcontext)
             CKDWORD vStride = 0;
             CKBYTE *varray = (CKBYTE *)mesh->GetModifierVertices(&vStride);
 
-            VxVector *savePos = (VxVector *)beh->GetLocalParameterReadDataPtr(0);
+            auto savePos = CKReadLocal<VxVector>(beh, 0);
             if (!savePos)
                 return 0;
 

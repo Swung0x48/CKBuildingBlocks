@@ -11,6 +11,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include "../../CKLent.h"
 
 // Random in range helper
 static float RippleRandomRange(CKContext *context, float min, float max)
@@ -23,7 +24,7 @@ static void FreeRippleWaveBuffer(CKBehavior *beh)
     if (!beh)
         return;
 
-    float **waveBufferPtr = (float **)beh->GetLocalParameterReadDataPtr(0);
+    auto waveBufferPtr = CKReadLocal<float *>(beh, 0);
     if (!waveBufferPtr || !*waveBufferPtr)
         return;
 
@@ -49,7 +50,7 @@ static void RestoreRippleWaveVertices(CKBehavior *beh)
     CKDWORD stride = 0;
     VxVector *positions = (VxVector *)mesh->GetPositionsPtr(&stride);
 
-    VxVector *originalPositions = (VxVector *)beh->GetLocalParameterReadDataPtr(1);
+    auto originalPositions = CKReadLocal<VxVector>(beh, 1);
     if (!originalPositions)
         return;
 
@@ -182,11 +183,11 @@ int RippleWave(const CKBehaviorContext &behcontext)
     }
 
     // Get wave buffer
-    float **waveBufferPtr = (float **)beh->GetLocalParameterReadDataPtr(0);
+    auto waveBufferPtr = CKReadLocal<float *>(beh, 0);
     float *waveBuffer = waveBufferPtr ? *waveBufferPtr : NULL;
 
     // Get original vertices
-    VxVector *origVertices = (VxVector *)beh->GetLocalParameterReadDataPtr(1);
+    auto origVertices = CKReadLocal<VxVector>(beh, 1);
     if (!waveBuffer || !origVertices)
     {
         if (beh->IsInputActive(1))

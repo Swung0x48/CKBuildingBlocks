@@ -4,6 +4,7 @@
  *************************************************************************/
 #include "CKAll.h"
 #include "LODManager.h"
+#include "../../CKLent.h"
 
 #ifdef TIMEBOMB
 #include "windows.h"
@@ -203,7 +204,7 @@ void LODAttributeCallback(int AttribType, CKBOOL Set, CKBeObject *obj, void *arg
         else //-- attribute is added in the interface
         {
 
-            LODOptions *lo = (LODOptions *)pout->GetReadDataPtr(FALSE);
+            auto lo = CKRead<LODOptions>(pout, FALSE);
             if (!lo)
                 return;
 

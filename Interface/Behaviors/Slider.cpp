@@ -7,6 +7,7 @@
 /////////////////////////////////////////////////////
 #include "CKAll.h"
 #include "CKFontManager.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorSliderDecl();
 CKERROR CreateSliderProto(CKBehaviorPrototype **);
@@ -143,7 +144,7 @@ int Slider(const CKBehaviorContext &behcontext)
 	if (!slider)
 		return CKBR_ACTIVATENEXTFRAME;
 
-	int *oldValue = (int *)beh->GetOutputParameterWriteDataPtr(0);
+	auto oldValue = CKWriteOutput<int>(beh, 0);
 
 	int steps = 10;
 	beh->GetInputParameterValue(0, &steps);

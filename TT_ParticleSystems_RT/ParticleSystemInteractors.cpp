@@ -2,6 +2,7 @@
 
 #include "ParticleManager.h"
 #include "ParticleEmitter.h"
+#include "../CKLent.h"
 
 void ParticleManager::ManageGravity(ParticleEmitter *em, float deltat)
 {
@@ -285,7 +286,7 @@ void ParticleManager::ManageMutationBox(ParticleEmitter *em, float deltat)
 
         // we get the attribute value
         CKParameterOut *pout = ent->GetAttributeParameter(m_MutationBoxAttribute);
-        CK_ID *paramids = (CK_ID *)pout->GetReadDataPtr();
+        auto paramids = CKRead<CK_ID>(pout);
         float size;
         pout = (CKParameterOut *)CKGetObject(paramids[0]);
         pout->GetValue(&size);
@@ -345,7 +346,7 @@ void ParticleManager::ManageTunnel(ParticleEmitter *em, float deltat)
 
         // we get the attribute value
         CKParameterOut *pout = ent->GetAttributeParameter(m_TunnelAttribute);
-        CK_ID *paramids = (CK_ID *)pout->GetReadDataPtr();
+        auto paramids = CKRead<CK_ID>(pout);
         float velocity;
         pout = (CKParameterOut *)CKGetObject(paramids[0]);
         pout->GetValue(&velocity);

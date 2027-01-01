@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKERROR CreateKeyboardControllerBehaviorProto(CKBehaviorPrototype **pproto);
 int DoKeyboardController(const CKBehaviorContext &behcontext);
@@ -123,7 +124,7 @@ int DoKeyboardController(const CKBehaviorContext &behcontext)
 
     unsigned char *keys = input->GetKeyboardState();
 
-    int *tab = (int *)beh->GetLocalParameterReadDataPtr(0);
+    auto tab = CKReadLocal<int>(beh, 0);
 
     CKMessageManager *mm = behcontext.MessageManager;
     if (keys[CKKEY_INSERT])

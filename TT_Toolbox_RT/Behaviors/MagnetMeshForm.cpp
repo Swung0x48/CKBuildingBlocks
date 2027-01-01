@@ -9,6 +9,7 @@
 #include "ToolboxGuids.h"
 
 #include <math.h>
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorMagnetMeshFormDecl();
 CKERROR CreateMagnetMeshFormProto(CKBehaviorPrototype **pproto);
@@ -98,7 +99,7 @@ int MagnetMeshForm(const CKBehaviorContext &behcontext)
     int vertexCount = mesh->GetModifierVertexCount();
 
     // Get stored original vertices
-    VxVector *originalVertices = (VxVector *)beh->GetLocalParameterReadDataPtr(1);
+    auto originalVertices = CKReadLocal<VxVector>(beh, 1);
 
     VxVector targetPos;
     target->GetPosition(&targetPos);
@@ -216,7 +217,7 @@ CKERROR MagnetMeshFormCallBack(const CKBehaviorContext &behcontext)
             CKDWORD vertexStride = 0;
             VxVector *vertices = (VxVector *)mesh->GetModifierVertices(&vertexStride);
 
-            VxVector *originalVertices = (VxVector *)beh->GetLocalParameterReadDataPtr(1);
+            auto originalVertices = CKReadLocal<VxVector>(beh, 1);
             if (!originalVertices)
                 return CKBR_OK;
 

@@ -8,6 +8,7 @@
 #include "CKAll.h"
 
 #include "DatabaseManager.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorSetDatabasePropertiesDecl();
 CKERROR CreateSetDatabasePropertiesProto(CKBehaviorPrototype **pproto);
@@ -63,7 +64,7 @@ int SetDatabaseProperties(const CKBehaviorContext &behcontext)
         return CKBR_OK;
     }
 
-    CKSTRING filename = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
+    auto filename = CKReadInput<char>(beh, 0);
     CKBOOL crypted = TRUE;
     beh->GetInputParameterValue(1, &crypted);
 
@@ -74,7 +75,7 @@ int SetDatabaseProperties(const CKBehaviorContext &behcontext)
         return CKBR_OK;
     }
 
-    man->SetProperty(filename, crypted);
+    man->SetProperty(filename.CStr(), crypted);
 
     beh->ActivateOutput(0);
     return CKBR_OK;

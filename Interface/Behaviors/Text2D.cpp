@@ -7,6 +7,7 @@
 /////////////////////////////////////////////////////
 #include "CKAll.h"
 #include "CKFontManager.h"
+#include "../../CKLent.h"
 
 #define CKPGUID_ALIGNMENT      CKGUID(0x2e1e2209, 0x47da44b5)
 #define CKPGUID_TEXTPROPERTIES CKGUID(0x4157001d, 0x4cc82922)
@@ -172,7 +173,7 @@ CKBOOL Text2DRenderCallback(CKRenderContext *dev, CKRenderObject *obj, void *Arg
         return TRUE;
 
     // We get the string
-    CKSTRING string = (CKSTRING)beh->GetInputParameterReadDataPtr(1);
+    auto string = CKReadInput<char>(beh, 1);
     if (!string)
         return 0;
 
@@ -253,7 +254,7 @@ CKBOOL Text2DRenderCallback(CKRenderContext *dev, CKRenderObject *obj, void *Arg
     if (textFlags & TEXT_MULTIPLE)
     {
         if (ent->IsVisible())
-            fm->DrawText(ent->GetID(), fontIndex, string, font->m_Scale, font->m_StartColor, font->m_EndColor, align, textZone, mat, textFlags);
+            fm->DrawText(ent->GetID(), fontIndex, string.CStr(), font->m_Scale, font->m_StartColor, font->m_EndColor, align, textZone, mat, textFlags);
     }
     else
     {
@@ -271,7 +272,7 @@ CKBOOL Text2DRenderCallback(CKRenderContext *dev, CKRenderObject *obj, void *Arg
         }
 
         // TODO : Display only what fits in the current clipping
-        font->DrawCKText(dev, ent, string, align, textZone, mat, textFlags, TRUE);
+        font->DrawCKText(dev, ent, string.CStr(), align, textZone, mat, textFlags, TRUE);
 
         // Clipping
         if (isNotClippedToCamera)

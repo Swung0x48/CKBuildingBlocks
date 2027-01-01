@@ -8,6 +8,7 @@
 #include "CKAll.h"
 #include "ToolboxGuids.h"
 #include "VxWindowFunctions.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorCopyFileDecl();
 CKERROR CreateCopyFileProto(CKBehaviorPrototype **pproto);
@@ -53,8 +54,8 @@ int CopyFile(const CKBehaviorContext &behcontext)
 {
     CKBehavior *beh = behcontext.Behavior;
 
-    CKSTRING src = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
-    CKSTRING dest = (CKSTRING)beh->GetInputParameterReadDataPtr(1);
+    auto src = CKReadInput<char>(beh, 0);
+    auto dest = CKReadInput<char>(beh, 1);
     CKBOOL overwrite = FALSE;
     beh->GetInputParameterValue(2, &overwrite);
 
@@ -64,7 +65,7 @@ int CopyFile(const CKBehaviorContext &behcontext)
         return CKBR_OK;
     }
 
-    if (VxCopyFile(src, dest, !overwrite))
+    if (VxCopyFile(src.CStr(), dest.CStr(), !overwrite))
     {
         beh->ActivateOutput(0, TRUE);
     }

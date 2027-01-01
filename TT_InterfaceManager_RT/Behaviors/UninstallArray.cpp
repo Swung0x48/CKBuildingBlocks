@@ -9,6 +9,7 @@
 #include "InterfaceManager.h"
 
 #include <stdio.h>
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorUninstallArrayDecl();
 CKERROR CreateUninstallArrayProto(CKBehaviorPrototype **pproto);
@@ -66,7 +67,7 @@ int UninstallArray(const CKBehaviorContext &behcontext)
     }
 
     CKDataArray *array = (CKDataArray *)beh->GetInputParameterObject(0);
-    CKSTRING cmo = (CKSTRING)beh->GetInputParameterReadDataPtr(1);
+    auto cmo = CKReadInput<char>(beh, 1);
     if (!array || !cmo)
     {
         context->OutputToConsoleExBeep("UninstallArray: invalid array or cmo");
@@ -75,16 +76,16 @@ int UninstallArray(const CKBehaviorContext &behcontext)
     }
 
     CNemoArrayList *nemoArrayList = man->GetNemoArrayList();
-    if (nemoArrayList->Search(cmo, array))
+    if (nemoArrayList->Search(cmo.CStr(), array))
     {
-        nemoArrayList->Remove(cmo, array);
+        nemoArrayList->Remove(cmo.CStr(), array);
 
         CKBOOL bShowMessage = FALSE;
         beh->GetInputParameterValue(2, &bShowMessage);
         if (bShowMessage)
         {
             char *msg = new char[256];
-            snprintf(msg, 256, " '%s'  from file '%s' uninstalled from manager", array->GetName(), cmo);
+            snprintf(msg, 256, " '%s'  from file '%s' uninstalled from manager", array->GetName(), cmo.CStr());
             context->OutputToConsole(msg, FALSE);
             delete[] msg;
         }

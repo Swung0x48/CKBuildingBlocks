@@ -7,6 +7,7 @@
 /////////////////////////////////////////////////////
 #include "CKAll.h"
 #include "CKFontManager.h"
+#include "../../CKLent.h"
 
 #define CKPGUID_ALIGNMENT      CKGUID(0x2e1e2209, 0x47da44b5)
 #define CKPGUID_TEXTPROPERTIES CKGUID(0x4157001d, 0x4cc82922)
@@ -249,7 +250,7 @@ int Text3DRenderCallback(CKRenderContext *dev, CKRenderObject *obj, void *arg)
         return 0;
 
     // We get the string
-    CKSTRING textToDisplay = (CKSTRING)beh->GetInputParameterReadDataPtr(1);
+    auto textToDisplay = CKReadInput<char>(beh, 1);
     if (!textToDisplay)
         return 0;
 
@@ -308,7 +309,7 @@ int Text3DRenderCallback(CKRenderContext *dev, CKRenderObject *obj, void *arg)
 
     if (textFlags & TEXT_MULTIPLE) // Registering the text for future display
     {
-        fm->DrawText(ent->GetID(), fontIndex, textToDisplay, font->m_Scale, font->m_StartColor, font->m_EndColor, align, textZone, material, textFlags);
+        fm->DrawText(ent->GetID(), fontIndex, textToDisplay.CStr(), font->m_Scale, font->m_StartColor, font->m_EndColor, align, textZone, material, textFlags);
     }
     else // Rendering Now
     {
@@ -322,7 +323,7 @@ int Text3DRenderCallback(CKRenderContext *dev, CKRenderObject *obj, void *arg)
         dev->SetWorldTransformationMatrix(resMat);
 
         // draw the text
-        font->DrawCKText(dev, ent, textToDisplay, align, textZone, material, textFlags, TRUE);
+        font->DrawCKText(dev, ent, textToDisplay.CStr(), align, textZone, material, textFlags, TRUE);
 
         // we restore the transform mat
         dev->SetWorldTransformationMatrix(mat);

@@ -7,6 +7,7 @@
 
 #include <math.h>
 #include <float.h>
+#include "../CKLent.h"
 
 extern const char *FloorManagerName;
 
@@ -100,7 +101,7 @@ CKERROR FloorManager::PostLoad()
         CKParameterOut *p = static_cast<CKParameterOut *>(object);
         if (p->GetGUID() == CKPGUID_FLOORGEOMETRY)
         {
-            int *value = (int *)p->GetWriteDataPtr();
+            auto value = CKWrite<int>(p);
             if (*value == 2)
                 *value = 1;
         }
@@ -168,7 +169,7 @@ CKBOOL FloorManager::ReadAttributeValues(CK3dEntity *ent, CKDWORD *geo, CKBOOL *
 
     if (pout->GetGUID() == CKPGUID_FLOOR)
     {
-        CK_ID *paramids = (CK_ID *)pout->GetReadDataPtr();
+        auto paramids = CKRead<CK_ID>(pout);
         if (geo)
         {
             pout = (CKParameterOut *)CKGetObject(paramids[0]);
@@ -812,7 +813,7 @@ void FloorManager::AddFloorObject(CK3dEntity *ent, CK_FLOORGEOMETRY geo, CKBOOL 
     if (!pout)
         return;
 
-    CK_ID *paramids = (CK_ID *)pout->GetReadDataPtr();
+    auto paramids = CKRead<CK_ID>(pout);
     pout = (CKParameterOut *)CKGetObject(paramids[0]);
     if (pout)
         pout->SetValue(&geo);

@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKERROR CreateVerticesTranslateBehaviorProto(CKBehaviorPrototype **);
 int VerticesTranslate(const CKBehaviorContext &behcontext);
@@ -82,7 +83,7 @@ int VerticesTranslate(const CKBehaviorContext &behcontext)
             CKDWORD vStride = 0;
             CKBYTE *varray = (CKBYTE *)mesh->GetModifierVertices(&vStride);
 
-            VxVector *savePos = (VxVector *)beh->GetLocalParameterWriteDataPtr(0);
+            auto savePos = CKWriteLocal<VxVector>(beh, 0);
             if (!savePos)
                 return 0;
 

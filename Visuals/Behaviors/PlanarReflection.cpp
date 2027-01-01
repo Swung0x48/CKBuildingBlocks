@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorPlanarReflectionDecl();
 CKERROR CreatePlanarReflectionProto(CKBehaviorPrototype **pproto);
@@ -283,7 +284,7 @@ int PlanarReflectionPreRenderCallBack(CKRenderContext *rc, CKRenderObject *obj, 
             continue; // we skip recursivity
 
         CKParameterOut *pout = ent->GetAttributeParameter(att);
-        CK_ID *paramids = (CK_ID *)pout->GetReadDataPtr();
+        auto paramids = CKRead<CK_ID>(pout);
 
         pout = (CKParameterOut *)ctx->GetObject(paramids[0]);
         int objectflag = 1;

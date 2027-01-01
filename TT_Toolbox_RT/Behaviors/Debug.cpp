@@ -10,6 +10,7 @@
 #include "DebugManager.h"
 
 #include <string.h>
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorDebugDecl();
 CKERROR CreateDebugProto(CKBehaviorPrototype **pproto);
@@ -104,9 +105,7 @@ int Debug(const CKBehaviorContext &behcontext)
         DebugManager *dm = DebugManager::GetManager(context);
         if (dm && dm->IsInDebugMode())
         {
-            CKSTRING text = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
-            if (!text)
-                text = "";
+            auto text = CKReadInput<char>(beh, 0).Or("");
 
             CKBOOL console;
             beh->GetInputParameterValue(1, &console);
@@ -122,13 +121,13 @@ int Debug(const CKBehaviorContext &behcontext)
             if (console)
             {
                 context->OutputToConsoleEx("Debug Output Behavior \n Location \t: %s \n Owner \t\t: %s \n Comment \t: %s",
-                                           buf, ownerName, text);
+                                           buf, ownerName, text.CStr());
             }
 
             if (logfile)
             {
                 dm->WriteToLogFile("Debug.log", "Debug Output Behavior \n Location \t: %s \n Owner \t\t: %s \n Comment \t: %s\n",
-                                   buf, ownerName, text);
+                                   buf, ownerName, text.CStr());
             }
 
             beh->ActivateInput(0, FALSE);

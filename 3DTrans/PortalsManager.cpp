@@ -11,6 +11,7 @@
 #include "libqhull_r/qhull_ra.h"
 
 #include "PortalsManager.h"
+#include "../CKLent.h"
 
 // This is the constructor of a class that has been exported.
 // see PortalsManager.h for the class definition
@@ -155,7 +156,7 @@ CKERROR PortalsManager::OnPreRender(CKRenderContext *dev)
 
     if (m_Behavior)
     {
-        XObjectArray *oarray = *(XObjectArray **)m_Behavior->GetOutputParameterWriteDataPtr(0);
+        XObjectArray *oarray = *CKWriteOutput<XObjectArray *>(m_Behavior, 0);
         oarray->Resize(0);
 
         CKParameterOut *pout;
@@ -164,14 +165,14 @@ CKERROR PortalsManager::OnPreRender(CKRenderContext *dev)
         pout = m_Behavior->GetOutputParameter(1);
         if (pout)
         {
-            m_RenderedPlaces = *(XObjectArray **)pout->GetReadDataPtr(FALSE);
+            m_RenderedPlaces = *CKRead<XObjectArray *>(pout, FALSE);
             m_RenderedPlaces->Resize(0);
         }
         // clear rendered trans-places pOut collection
         pout = m_Behavior->GetOutputParameter(2);
         if (pout)
         {
-            m_RenderedTransPlaceObjs = *(XObjectArray **)pout->GetReadDataPtr(FALSE);
+            m_RenderedTransPlaceObjs = *CKRead<XObjectArray *>(pout, FALSE);
             m_RenderedTransPlaceObjs->Resize(0);
         }
 
@@ -265,7 +266,7 @@ void PortalsManager::ShowPlacesFrom(CKCamera *cam)
     XObjectArray *oarray = NULL;
     if (m_Behavior)
     {
-        oarray = *(XObjectArray **)m_Behavior->GetOutputParameterWriteDataPtr(0);
+        oarray = *CKWriteOutput<XObjectArray *>(m_Behavior, 0);
     }
 
     int i, j;

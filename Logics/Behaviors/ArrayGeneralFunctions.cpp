@@ -7,6 +7,7 @@
 /////////////////////////////////////////////////////
 #include "CKAll.h"
 #include "ArrayGeneralFunctions.h"
+#include "../../CKLent.h"
 
 CKERROR ArrayLineOutputCallBack(const CKBehaviorContext &behcontext)
 {
@@ -149,12 +150,12 @@ void ReadInputParameters(CKDataArray *array, CKDataRow *dr, CKBehavior *beh, int
         {
             if (pin->GetGUID() == CKPGUID_STRING)
             {
-                char *s = (char *)pin->GetReadDataPtr();
+                auto s = CKRead<char>(pin);
                 char *as = (char *)(*it);
                 VxDelete(as);
                 if (s)
                 {
-                    char *ns = CKStrdup(s);
+                    char *ns = CKStrdup(s.CStr());
                     (*it) = (CKUINTPTR)ns;
                 }
                 else
@@ -677,11 +678,11 @@ int GetInputValue(CKDataArray *array, CKBehavior *beh, int column, int pindex, C
     {
         if (pin->GetGUID() == CKPGUID_STRING)
         {
-            char *s = (char *)pin->GetReadDataPtr();
+            auto s = CKRead<char>(pin);
             if (s)
             {
                 key = (CKUINTPTR)s;
-                return (int)strlen(s) + 1;
+                return (int)strlen(s.CStr()) + 1;
             }
         }
     }

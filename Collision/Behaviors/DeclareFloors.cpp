@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 ////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorDeclareFloorsDecl();
 CKERROR CreateDeclareFloorsProto(CKBehaviorPrototype **);
@@ -66,7 +67,7 @@ int DeclareFloors(const CKBehaviorContext &behcontext)
 
     CKLevel *level = ctx->GetCurrentLevel();
 
-    CKSTRING string = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
+    auto string = CKReadInput<char>(beh, 0);
 
     CKDWORD geo = CKFLOOR_FACES;
     CKBOOL moving = TRUE;
@@ -74,7 +75,7 @@ int DeclareFloors(const CKBehaviorContext &behcontext)
     CKBOOL hiera = FALSE;
     CKBOOL first = TRUE;
 
-    CK_ID *paramids = (CK_ID *)beh->GetInputParameterReadDataPtr(1);
+    auto paramids = CKReadInput<CK_ID>(beh, 1);
     if (paramids)
     {
         CKParameterOut *pout = NULL;
@@ -100,7 +101,7 @@ int DeclareFloors(const CKBehaviorContext &behcontext)
             pout->GetValue(&first);
     }
 
-    floorman->AddFloorObjectsByName(level, string, (CK_FLOORGEOMETRY)geo, moving, type, hiera, first);
+    floorman->AddFloorObjectsByName(level, string.CStr(), (CK_FLOORGEOMETRY)geo, moving, type, hiera, first);
 
     // Set IO states
     beh->ActivateInput(0, FALSE);

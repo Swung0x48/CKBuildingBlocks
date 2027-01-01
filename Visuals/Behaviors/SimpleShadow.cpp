@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 #define A_MAX_NUMBER_OF_FLOOR_UNDER_OBJECT 50
 
@@ -320,7 +321,7 @@ CKERROR SimpleShadowCallBackObject(const CKBehaviorContext &behcontext)
 
     case CKM_BEHAVIORDELETE:
     {
-        SimpleShadowStruct *tss = (SimpleShadowStruct *)beh->GetLocalParameterWriteDataPtr(0);
+        auto tss = CKWriteLocal<SimpleShadowStruct>(beh, 0);
 
         CKMaterial *mat;
         if ((mat = (CKMaterial *)ctx->GetObject(tss->matID)))
@@ -339,7 +340,7 @@ CKERROR SimpleShadowCallBackObject(const CKBehaviorContext &behcontext)
     case CKM_BEHAVIORNEWSCENE:
     case CKM_BEHAVIORDEACTIVATESCRIPT:
     {
-        SimpleShadowStruct *tss = (SimpleShadowStruct *)beh->GetLocalParameterWriteDataPtr(0);
+        auto tss = CKWriteLocal<SimpleShadowStruct>(beh, 0);
 
         CKMaterial *mat;
         if ((mat = (CKMaterial *)ctx->GetObject(tss->matID)))

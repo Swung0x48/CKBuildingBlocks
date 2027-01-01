@@ -8,6 +8,7 @@
 #include "CKAll.h"
 
 #include "DatabaseManager.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorLoadDatabaseDecl();
 CKERROR CreateLoadDatabaseProto(CKBehaviorPrototype **pproto);
@@ -66,9 +67,9 @@ int LoadDatabase(const CKBehaviorContext &behcontext)
 
     CKBOOL autoRegister;
     beh->GetInputParameterValue(0, &autoRegister);
-    CKSTRING arrayName = (CKSTRING)beh->GetInputParameterReadDataPtr(1);
+    auto arrayName = CKReadInput<char>(beh, 1);
 
-    int ret = man->Load(context, autoRegister == TRUE, arrayName);
+    int ret = man->Load(context, autoRegister == TRUE, arrayName.CStr());
     switch (ret)
     {
     case 1:

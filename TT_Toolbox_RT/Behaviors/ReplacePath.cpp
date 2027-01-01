@@ -7,6 +7,7 @@
 //////////////////////////////////
 #include "CKAll.h"
 #include "ToolboxGuids.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorReplacePathDecl();
 CKERROR CreateReplacePathProto(CKBehaviorPrototype **pproto);
@@ -62,9 +63,9 @@ int ReplacePath(const CKBehaviorContext &behcontext)
         return CKBR_OK;
     }
 
-    CKSTRING oldPath = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
-    CKSTRING newPath = (CKSTRING)beh->GetInputParameterReadDataPtr(1);
-    CKSTRING curDir = (CKSTRING)beh->GetInputParameterReadDataPtr(2);
+    auto oldPath = CKReadInput<char>(beh, 0);
+    auto newPath = CKReadInput<char>(beh, 1);
+    auto curDir = CKReadInput<char>(beh, 2);
     int catIdx;
     beh->GetInputParameterValue(3, &catIdx);
 
@@ -82,10 +83,10 @@ int ReplacePath(const CKBehaviorContext &behcontext)
         return CKBR_OK;
     }
 
-    XString path1 = curDir;
-    path1 += oldPath;
-    XString path2 = curDir;
-    path2 += newPath;
+    XString path1 = curDir.CStr();
+    path1 += oldPath.CStr();
+    XString path2 = curDir.CStr();
+    path2 += newPath.CStr();
 
     int pathCount = pm->GetPathCount(catIdx);
     if (pathCount <= 0)

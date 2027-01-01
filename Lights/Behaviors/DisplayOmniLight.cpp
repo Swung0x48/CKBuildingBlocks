@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorDisplayOmniLightDecl();
 CKERROR CreateDisplayOmniLightProto(CKBehaviorPrototype **);
@@ -79,7 +80,7 @@ int DisplayOmniLight(const CKBehaviorContext &behcontext)
     CKContext *ctx = behcontext.Context;
 
     CKLight *ent = (CKLight *)beh->GetOwner();
-    AML *aml = (AML *)beh->GetLocalParameterWriteDataPtr(0);
+    auto aml = CKWriteLocal<AML>(beh, 0);
     if (!ent || !aml)
         return CKBR_PARAMETERERROR;
     CKSprite3D *cksprite3d = (CKSprite3D *)ctx->GetObject(aml->spr_id);
@@ -198,7 +199,7 @@ CKERROR CallbackDisp(const CKBehaviorContext &behcontext)
 
     case CKM_BEHAVIORDELETE:
     {
-        AML *aml = (AML *)beh->GetLocalParameterWriteDataPtr(0);
+        auto aml = CKWriteLocal<AML>(beh, 0);
         if (!aml)
             break;
 
@@ -216,7 +217,7 @@ CKERROR CallbackDisp(const CKBehaviorContext &behcontext)
     case CKM_BEHAVIORPAUSE:
     case CKM_BEHAVIORRESET:
     {
-        AML *aml = (AML *)beh->GetLocalParameterWriteDataPtr(0);
+        auto aml = CKWriteLocal<AML>(beh, 0);
         if (!aml)
             break;
 
@@ -234,7 +235,7 @@ CKERROR CallbackDisp(const CKBehaviorContext &behcontext)
 
     case CKM_BEHAVIORNEWSCENE:
     {
-        AML *aml = (AML *)beh->GetLocalParameterWriteDataPtr(0);
+        auto aml = CKWriteLocal<AML>(beh, 0);
         if (!aml)
             break;
 

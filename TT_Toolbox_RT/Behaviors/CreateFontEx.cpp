@@ -9,6 +9,7 @@
 #include "ToolboxGuids.h"
 #include "CKFontManager.h"
 #include "CKTextureFont.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorCreateFontExDecl();
 CKERROR CreateCreateFontExProto(CKBehaviorPrototype **pproto);
@@ -65,7 +66,7 @@ int CreateFontEx(const CKBehaviorContext &behcontext)
     beh->ActivateInput(0, FALSE);
     beh->ActivateOutput(0, TRUE);
 
-    CKSTRING fontName = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
+    auto fontName = CKReadInput<char>(beh, 0);
     if (!fontName)
         return CKBR_OK;
 
@@ -92,7 +93,7 @@ int CreateFontEx(const CKBehaviorContext &behcontext)
 
     int firstCharacter = 0;
     beh->GetInputParameterValue(5, &firstCharacter);
-    int font = fm->CreateTextureFont(fontName, texture, fontBounds, characterNumber, !proportional, firstCharacter);
+    int font = fm->CreateTextureFont(fontName.CStr(), texture, fontBounds, characterNumber, !proportional, firstCharacter);
     beh->SetOutputParameterValue(0, &font);
 
     CKTextureFont *texFont = fm->GetFont(font);

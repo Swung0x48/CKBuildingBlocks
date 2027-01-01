@@ -7,6 +7,7 @@
 /////////////////////////////////////////////////////
 #include "CKAll.h"
 #include "CKFontManager.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorCreateFontDecl();
 CKERROR CreateCreateFontProto(CKBehaviorPrototype **);
@@ -79,7 +80,7 @@ int CreateFont(const CKBehaviorContext &behcontext)
     beh->ActivateOutput(0);
 
     // We get the fontname
-    CKSTRING fname = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
+    auto fname = CKReadInput<char>(beh, 0);
     if (!fname)
         return 0;
 
@@ -109,7 +110,7 @@ int CreateFont(const CKBehaviorContext &behcontext)
     beh->GetLocalParameterValue(0, &spaceSize);
 
     // The font creation
-    int font = fm->CreateTextureFont(fname, fonttexture, tzone, charnumber, !prop, firstc, spaceSize);
+    int font = fm->CreateTextureFont(fname.CStr(), fonttexture, tzone, charnumber, !prop, firstc, spaceSize);
     beh->SetOutputParameterValue(0, &font);
 
     return CKBR_OK;

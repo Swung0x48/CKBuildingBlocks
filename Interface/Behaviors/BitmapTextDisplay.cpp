@@ -8,6 +8,7 @@
 #include "CKAll.h"
 
 #include "CKBitmapFont.h"
+#include "../../CKLent.h"
 
 #define LEFT 1
 #define RIGHT 2
@@ -228,11 +229,11 @@ int BitmapTextDisplay(const CKBehaviorContext &behcontext)
         beh->ActivateInput(2, FALSE);
         beh->ActivateOutput(2);
 
-        char *oldString = (char *)beh->GetLocalParameterReadDataPtr(1);
+        auto oldString = CKReadLocal<char>(beh, 1);
         if (oldString)
         {
-            finalString = new char[buffer.Length() + (int)strlen(oldString) + 2];
-            snprintf(finalString, buffer.Length() + strlen(oldString) + 2, "%s\n%s", oldString, buffer.Str());
+            finalString = new char[buffer.Length() + (int)strlen(oldString.CStr()) + 2];
+            snprintf(finalString, buffer.Length() + strlen(oldString.CStr()) + 2, "%s\n%s", oldString.CStr(), buffer.Str());
         }
         update = TRUE;
     }
@@ -260,7 +261,7 @@ CKERROR BitmapTextDisplayCallBackObject(const CKBehaviorContext &behcontext)
     }
     case CKM_BEHAVIORSETTINGSEDITED:
     {
-        CKBitmapFont *bf = (CKBitmapFont *)beh->GetLocalParameterReadDataPtr(2);
+        auto bf = CKReadLocal<CKBitmapFont>(beh, 2);
         CKSprite *sprite = (CKSprite *)beh->GetLocalParameterObject(0);
         if (sprite)
         {
@@ -289,7 +290,7 @@ CKERROR BitmapTextDisplayCallBackObject(const CKBehaviorContext &behcontext)
         {
             CKBitmapFont temp;
             beh->SetLocalParameterValue(2, &temp, sizeof(CKBitmapFont));
-            CKBitmapFont *bf = (CKBitmapFont *)beh->GetLocalParameterReadDataPtr(2);
+            auto bf = CKReadLocal<CKBitmapFont>(beh, 2);
             if (sprite)
                 bf->CreateFont(CKOBJID(sprite), ctx);
         }
@@ -313,7 +314,7 @@ CKERROR BitmapTextDisplayCallBackObject(const CKBehaviorContext &behcontext)
     case CKM_BEHAVIORPAUSE:
     case CKM_BEHAVIORRESET:
     {
-        CKBitmapFont *bf = (CKBitmapFont *)beh->GetLocalParameterReadDataPtr(2);
+        auto bf = CKReadLocal<CKBitmapFont>(beh, 2);
         if (bf)
             bf->MaskSeparationLines(FALSE, ctx);
 
@@ -326,7 +327,7 @@ CKERROR BitmapTextDisplayCallBackObject(const CKBehaviorContext &behcontext)
     case CKM_BEHAVIORACTIVATESCRIPT:
     case CKM_BEHAVIORRESUME:
     {
-        CKBitmapFont *bf = (CKBitmapFont *)beh->GetLocalParameterReadDataPtr(2);
+        auto bf = CKReadLocal<CKBitmapFont>(beh, 2);
         if (bf)
             bf->MaskSeparationLines(TRUE, ctx);
 
@@ -462,9 +463,9 @@ void BitmapTextRender(CKRenderContext *context, void *arg)
     CKBehavior *beh = (CKBehavior *)arg;
     CKContext *ctx = beh->GetCKContext();
 
-    char *string = (char *)beh->GetLocalParameterReadDataPtr(1);
+    auto string = CKReadLocal<char>(beh, 1);
 
-    CKBitmapFont *bf = (CKBitmapFont *)beh->GetLocalParameterReadDataPtr(2);
+    auto bf = CKReadLocal<CKBitmapFont>(beh, 2);
     if (!bf)
         return;
     if (!bf->HasFont(ctx))
@@ -484,7 +485,7 @@ void BitmapTextRender(CKRenderContext *context, void *arg)
         beh->GetInputParameterValue(4, &vspacing);
     }
 
-    char *textCopy = CKStrdup(string ? string : "");
+    char *textCopy = CKStrdup(string ? string.CStr() : "");
     char *substring = textCopy;
     char *newline = NULL;
 

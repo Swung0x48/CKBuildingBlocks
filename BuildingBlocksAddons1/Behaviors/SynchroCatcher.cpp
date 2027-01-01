@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorSynchroCatcherDecl();
 CKERROR CreateSynchroCatcherProto(CKBehaviorPrototype **);
@@ -280,13 +281,13 @@ int SynchroCatcher(const CKBehaviorContext &behcontext)
         // enter by ON
         beh->ActivateInput(0, FALSE);
 
-        char *array_name = (char *)beh->GetInputParameterReadDataPtr(0);
-        if (!sc->da || strcmp(sc->da->GetName(), array_name))
+        auto array_name = CKReadInput<char>(beh, 0);
+        if (!sc->da || strcmp(sc->da->GetName(), array_name.CStr()))
         {
-            sc->da = (CKDataArray *)ctx->GetObjectByNameAndClass(array_name, CKCID_DATAARRAY, NULL);
+            sc->da = (CKDataArray *)ctx->GetObjectByNameAndClass(array_name.CStr(), CKCID_DATAARRAY, NULL);
             if (!sc->da)
             {
-                sc->da = (CKDataArray *)ctx->CreateObject(CKCID_DATAARRAY, array_name);
+                sc->da = (CKDataArray *)ctx->CreateObject(CKCID_DATAARRAY, array_name.CStr());
                 behcontext.CurrentLevel->AddObject(sc->da);
             }
             da = sc->da;

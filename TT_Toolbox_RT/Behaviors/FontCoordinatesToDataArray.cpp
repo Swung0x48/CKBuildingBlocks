@@ -9,6 +9,7 @@
 #include "ToolboxGuids.h"
 #include "CKFontManager.h"
 #include "CKTextureFont.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorFontCoordinatesToDataArrayDecl();
 CKERROR CreateFontCoordinatesToDataArrayProto(CKBehaviorPrototype **pproto);
@@ -56,10 +57,10 @@ int FontCoordinatesToDataArray(const CKBehaviorContext &behcontext)
     CKContext *ctx = behcontext.Context;
 
     // Get array name
-    CKSTRING arrayName = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
+    auto arrayName = CKReadInput<char>(beh, 0);
 
     // Create data array
-    CKDataArray *array = (CKDataArray *)ctx->CreateObject(CKCID_DATAARRAY, arrayName, CK_OBJECTCREATION_NONAMECHECK);
+    CKDataArray *array = (CKDataArray *)ctx->CreateObject(CKCID_DATAARRAY, arrayName.CStr(), CK_OBJECTCREATION_NONAMECHECK);
     CKScene *scene = ctx->GetCurrentScene();
 
     // Add columns for font coordinates

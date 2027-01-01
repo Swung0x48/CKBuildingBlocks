@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKERROR CreateJoytickControllerBehaviorProto(CKBehaviorPrototype **pproto);
 int DoJoytickController(const CKBehaviorContext &behcontext);
@@ -133,7 +134,7 @@ int DoJoytickController(const CKBehaviorContext &behcontext)
     input->GetJoystickPosition(joy, &pos);
     CKDWORD joybut = input->GetJoystickButtonsState(joy);
 
-    int *tab = (int *)beh->GetLocalParameterReadDataPtr(0);
+    auto tab = CKReadLocal<int>(beh, 0);
 
     CKMessageManager *mm = behcontext.Context->GetMessageManager();
     if (joybut & 1)

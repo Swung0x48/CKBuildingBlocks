@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorEditStringDecl();
 CKERROR CreateEditStringProto(CKBehaviorPrototype **pproto);
@@ -386,12 +387,10 @@ int EditString(const CKBehaviorContext &behcontext)
         beh->GetLocalParameterValue(LOCAL_KEYBREP, &keybrep);
         input->EnableKeyboardRepetition(keybrep);
         beh->ActivateInput(IN_ON, FALSE);
-        const char *resetRead = (const char *)beh->GetInputParameterReadDataPtr(PIN_STRING);
-        if (!resetRead)
-            resetRead = "";
-        int resetReadLen = (int)strlen(resetRead);
+        auto resetRead = CKReadInput<char>(beh, PIN_STRING).Or("");
+        int resetReadLen = (int)strlen(resetRead.CStr());
         char *resetstr = new char[resetReadLen + 1];
-        memcpy(resetstr, resetRead, resetReadLen + 1);
+        memcpy(resetstr, resetRead.CStr(), resetReadLen + 1);
         RemoveAllCaret(resetstr);
         int len = (int)strlen(resetstr);
         if (len < size)
@@ -785,12 +784,12 @@ CKERROR EditStringCB(const CKBehaviorContext &behcontext)
         CKParameterLocal *local = beh->GetLocalParameter(LOCAL_STR);
         if (local)
         {
-            char *lstr = (char*)local->GetReadDataPtr();
+            auto lstr = CKRead<char>(local);
             if (behcontext.CallbackMessage == CKM_BEHAVIORSETTINGSEDITED)
             {
-                if (strlen(lstr) + 1 > (size_t)(size + 2))
+                if (strlen(lstr.CStr()) + 1 > (size_t)(size + 2))
                 {
-                    strncpy(str, lstr, size + 2);
+                    strncpy(str, lstr.CStr(), size + 2);
                     int caret = 0;
                     beh->GetLocalParameterValue(LOCAL_POS, &caret);
                     str[size + 1] = '\0';
@@ -805,7 +804,7 @@ CKERROR EditStringCB(const CKBehaviorContext &behcontext)
                 }
                 else
                 {
-                    strcpy(str, lstr);
+                    strcpy(str, lstr.CStr());
                 }
             }
             local->SetValue(str, size + 2);

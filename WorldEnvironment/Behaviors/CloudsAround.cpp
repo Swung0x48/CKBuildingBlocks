@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorCloudsAroundDecl();
 CKERROR CreateCloudsAroundProto(CKBehaviorPrototype **);
@@ -108,7 +109,7 @@ int CloudsAround(const CKBehaviorContext &behcontext)
 {
     CKBehavior *beh = behcontext.Behavior;
 
-    Effect_ProjMat *efp = (Effect_ProjMat *)beh->GetLocalParameterWriteDataPtr(0);
+    auto efp = CKWriteLocal<Effect_ProjMat>(beh, 0);
     efp->effect = 0.3f;
     beh->GetInputParameterValue(6, &(efp->effect));
     if (efp->effect > 1.0f)
@@ -383,7 +384,7 @@ CKERROR CloudsAroundCallBackObject(const CKBehaviorContext &behcontext)
 
     case CKM_BEHAVIORDELETE:
     {
-        Effect_ProjMat *efp = (Effect_ProjMat *)beh->GetLocalParameterWriteDataPtr(0);
+        auto efp = CKWriteLocal<Effect_ProjMat>(beh, 0);
         if (!(efp->cube))
             return CKBR_PARAMETERERROR;
         CKDestroyObject(efp->cube);
@@ -393,7 +394,7 @@ CKERROR CloudsAroundCallBackObject(const CKBehaviorContext &behcontext)
     case CKM_BEHAVIORPAUSE:
     case CKM_BEHAVIORRESET:
     {
-        Effect_ProjMat *efp = (Effect_ProjMat *)beh->GetLocalParameterReadDataPtr(0);
+        auto efp = CKReadLocal<Effect_ProjMat>(beh, 0);
         if (!(efp->cube))
             return CKBR_PARAMETERERROR;
 
@@ -408,7 +409,7 @@ CKERROR CloudsAroundCallBackObject(const CKBehaviorContext &behcontext)
 
     case CKM_BEHAVIORNEWSCENE:
     {
-        Effect_ProjMat *efp = (Effect_ProjMat *)beh->GetLocalParameterReadDataPtr(0);
+        auto efp = CKReadLocal<Effect_ProjMat>(beh, 0);
         if (!(efp->cube))
             return CKBR_PARAMETERERROR;
 
@@ -438,7 +439,7 @@ CKERROR CloudsAroundCallBackObject(const CKBehaviorContext &behcontext)
 
     case CKM_BEHAVIORACTIVATESCRIPT:
     {
-        Effect_ProjMat *efp = (Effect_ProjMat *)beh->GetLocalParameterReadDataPtr(0);
+        auto efp = CKReadLocal<Effect_ProjMat>(beh, 0);
         if (!(efp->cube))
             return CKBR_PARAMETERERROR;
         efp->cube->Show(CKSHOW);
@@ -447,7 +448,7 @@ CKERROR CloudsAroundCallBackObject(const CKBehaviorContext &behcontext)
 
     case CKM_BEHAVIORDEACTIVATESCRIPT:
     {
-        Effect_ProjMat *efp = (Effect_ProjMat *)beh->GetLocalParameterReadDataPtr(0);
+        auto efp = CKReadLocal<Effect_ProjMat>(beh, 0);
         if (!(efp->cube))
             return CKBR_PARAMETERERROR;
         efp->cube->Show(CKHIDE);

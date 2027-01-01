@@ -1,4 +1,5 @@
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKERROR CreateObjectCopierProto(CKBehaviorPrototype **pproto);
 int ObjectCopier(const CKBehaviorContext &context);
@@ -127,7 +128,7 @@ int ObjectCopier(const CKBehaviorContext &context)
     }
 
     // We get the dependencies options
-    CKDependencies *dep = *(CKDependencies **)beh->GetInputParameterReadDataPtr(0);
+    CKDependencies *dep = *CKReadInput<CKDependencies *>(beh, 0);
 
     CKBOOL needToActivateObject = TRUE;
     beh->GetLocalParameterValue(1, &needToActivateObject);

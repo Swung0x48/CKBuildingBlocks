@@ -8,6 +8,7 @@
 #include "CKAll.h"
 #include "ToolboxGuids.h"
 #include "VxWindowFunctions.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorExistFileDecl();
 CKERROR CreateExistFileProto(CKBehaviorPrototype **pproto);
@@ -51,8 +52,8 @@ int ExistFile(const CKBehaviorContext &behcontext)
 {
     CKBehavior *beh = behcontext.Behavior;
     
-    CKSTRING file = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
-    if (VxFileExists(file) || VxDirectoryExists(file))
+    auto file = CKReadInput<char>(beh, 0);
+    if (VxFileExists(file.CStr()) || VxDirectoryExists(file.CStr()))
     {
         beh->ActivateOutput(0, TRUE);
     }

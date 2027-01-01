@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKERROR CreateCharacterGoToBehaviorProto(CKBehaviorPrototype **);
 int DoCharacterGoTo(const CKBehaviorContext &behcontext);
@@ -133,7 +134,7 @@ int DoCharacterGoTo(const CKBehaviorContext &behcontext)
 
     if (target)
     {
-        int *tab = (int *)beh->GetLocalParameterReadDataPtr(0);
+        auto tab = CKReadLocal<int>(beh, 0);
 
         VxVector dist, up, dirx, dir, pos1(0, 0, 0), pos2(0, 0, 0);
         float angle1, angle2;

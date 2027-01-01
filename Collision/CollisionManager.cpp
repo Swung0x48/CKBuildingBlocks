@@ -2,6 +2,7 @@
 //
 #include "CKAll.h"
 #include "CollisionManager.h"
+#include "../CKLent.h"
 
 // {secret}
 extern const char *CollisionManagerName;
@@ -525,7 +526,7 @@ CKBOOL CollisionManager::WriteAttributeValues(CK3dEntity *ent, CKBOOL moving, CK
         return FALSE;
     if (pout->GetGUID() == CKPGUID_OBSTACLE)
     {
-        CK_ID *paramids = (CK_ID *)pout->GetReadDataPtr();
+        auto paramids = CKRead<CK_ID>(pout);
         geompout = (CKParameterOut *)CKGetObject(paramids[0]);
         hierapout = (CKParameterOut *)CKGetObject(paramids[1]);
 
@@ -551,7 +552,7 @@ CKBOOL CollisionManager::ReadAttributeValues(CK3dEntity *ent, CK_GEOMETRICPRECIS
         return FALSE;
     if (pout->GetGUID() == CKPGUID_OBSTACLE)
     {
-        CK_ID *paramids = (CK_ID *)pout->GetReadDataPtr();
+        auto paramids = CKRead<CK_ID>(pout);
         geompout = (CKParameterOut *)CKGetObject(paramids[0]);
         hierapout = (CKParameterOut *)CKGetObject(paramids[1]);
 
@@ -700,7 +701,7 @@ CKERROR CollisionManager::PostLoad()
         const CKGUID type = p->GetGUID();
         if (type == CKPGUID_OBSTACLEPRECISION || type == CKPGUID_OBSTACLEPRECISIONBEH)
         {
-            int *value = (int *)p->GetWriteDataPtr();
+            auto value = CKWrite<int>(p);
             if (*value == 4)
                 *value = 2;
         }

@@ -7,6 +7,7 @@
 /////////////////////////////////////////////////////
 #include "CKAll.h"
 #include "CKFontManager.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorCreateSystemFontDecl();
 CKERROR CreateCreateSystemFontProto(CKBehaviorPrototype **pproto);
@@ -121,7 +122,7 @@ int CreateSystemFont(const CKBehaviorContext &behcontext)
     // Get the behavior parameters
     CKFontManager *font = (CKFontManager *)behcontext.Context->GetManagerByGuid(FONT_MANAGER_GUID);
 
-    CKSTRING fontName = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
+    auto fontName = CKReadInput<char>(beh, 0);
     if (!fontName)
         return CKBR_PARAMETERERROR;
     int systemFontIndex = -1;
@@ -156,7 +157,7 @@ int CreateSystemFont(const CKBehaviorContext &behcontext)
     tZone.SetSize(Vx2DVector((float)texture->GetWidth(), (float)texture->GetHeight()));
 
     // we create the texture for the defined logical font
-    int fontCreated = font->CreateTextureFont(fontName, texture, tZone, charNumber, FALSE, 0);
+    int fontCreated = font->CreateTextureFont(fontName.CStr(), texture, tZone, charNumber, FALSE, 0);
     beh->SetOutputParameterValue(0, &fontCreated);
 
     beh->SetOutputParameterObject(1, texture);
@@ -216,16 +217,16 @@ CKERROR CreateSystemFontCallback(const CKBehaviorContext &behcontext)
         if (pin->GetGUID() == CKPGUID_STRING)
         {
             //------------ Old version => The Font Name was a string
-            CKSTRING FontName = (CKSTRING)beh->GetInputParameterReadDataPtr(1);
+            auto FontName = CKReadInput<char>(beh, 1);
             pin->SetGUID(CKPGUID_FONTNAME, TRUE);
 
             CKEnumStruct *data = pm->GetEnumDescByType(pm->ParameterGuidToType(CKPGUID_FONTNAME));
-            if (pout && FontName && (int)strlen(FontName))
+            if (pout && FontName && (int)strlen(FontName.CStr()))
             {
                 for (i = 0; i < data->NbData; i++)
                 {
                     if (FontName)
-                        if (!strcmp(FontName, data->Desc[i]))
+                        if (!strcmp(FontName.CStr(), data->Desc[i]))
                         {
                             pout->SetValue(&i);
                             beh->SetLocalParameterValue(4, data->Desc[i], (int)strlen(data->Desc[i]) + 1);
@@ -235,7 +236,7 @@ CKERROR CreateSystemFontCallback(const CKBehaviorContext &behcontext)
             }
 
             // No font was found
-            behcontext.Context->OutputToConsoleEx("Warning : '%s' font not found on this system !", FontName);
+            behcontext.Context->OutputToConsoleEx("Warning : '%s' font not found on this system !", FontName.CStr());
 
             // we try to use Arial instead
             for (i = 0; i < data->NbData; i++)
@@ -255,10 +256,10 @@ CKERROR CreateSystemFontCallback(const CKBehaviorContext &behcontext)
         else
         {
             //------------ New version => It's an enum
-            CKSTRING currentFont = (CKSTRING)beh->GetLocalParameterReadDataPtr(4);
+            auto currentFont = CKReadLocal<char>(beh, 4);
 
             CKEnumStruct *data = pm->GetEnumDescByType(pm->ParameterGuidToType(CKPGUID_FONTNAME));
-            if (!currentFont || ((int)strlen(currentFont) == 0))
+            if (!currentFont || ((int)strlen(currentFont.CStr()) == 0))
             {
                 // we try to use Arial instead
                 for (i = 0; i < data->NbData; i++)
@@ -280,7 +281,7 @@ CKERROR CreateSystemFontCallback(const CKBehaviorContext &behcontext)
             for (i = 0; i < data->NbData; i++)
             {
                 CKSTRING desc = data->Desc[i];
-                if (desc && !strcmp(currentFont, desc))
+                if (desc && !strcmp(currentFont.CStr(), desc))
                 {
                     if (pout)
                         pout->SetValue(&i);
@@ -289,7 +290,7 @@ CKERROR CreateSystemFontCallback(const CKBehaviorContext &behcontext)
             }
 
             // No font was found
-            behcontext.Context->OutputToConsoleEx("Warning : '%s' font not found on this system !", currentFont);
+            behcontext.Context->OutputToConsoleEx("Warning : '%s' font not found on this system !", currentFont.CStr());
 
             // we try to use Arial instead
             for (i = 0; i < data->NbData; i++)

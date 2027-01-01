@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorSetMaterialEffectDecl();
 CKERROR CreateSetMaterialEffectProto(CKBehaviorPrototype **);
@@ -71,18 +72,18 @@ int SetMaterialEffect(const CKBehaviorContext &behcontext)
         CKParameter *p3 = beh->GetInputParameter(3)->GetRealSource();
         if (p1)
         {
-            CKTexture *Tex1 = (CKTexture *)behcontext.Context->GetObject(*(CK_ID *)p1->GetReadDataPtr());
+            CKTexture *Tex1 = (CKTexture *)behcontext.Context->GetObject(*CKRead<CK_ID>(p1));
             mat->SetTexture(1, Tex1);
         }
         if (p2)
         {
-            CKTexture *Tex2 = (CKTexture *)behcontext.Context->GetObject(*(CK_ID *)p2->GetReadDataPtr());
+            CKTexture *Tex2 = (CKTexture *)behcontext.Context->GetObject(*CKRead<CK_ID>(p2));
             mat->SetTexture(2, Tex2);
         }
 
         if (p3)
         {
-            CKTexture *Tex3 = (CKTexture *)behcontext.Context->GetObject(*(CK_ID *)p3->GetReadDataPtr());
+            CKTexture *Tex3 = (CKTexture *)behcontext.Context->GetObject(*CKRead<CK_ID>(p3));
             mat->SetTexture(3, Tex3);
         }
 

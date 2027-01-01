@@ -1,4 +1,5 @@
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKERROR CreateObjectCreatorProto(CKBehaviorPrototype **pproto);
 int ObjectCreator(const CKBehaviorContext &context);
@@ -75,14 +76,14 @@ int ObjectCreator(const CKBehaviorContext &context)
         return CKBR_OK;
     }
 
-    CKSTRING name = (CKSTRING)beh->GetInputParameterReadDataPtr(1);
+    auto name = CKReadInput<char>(beh, 1);
 
     CK_OBJECTCREATION_OPTIONS creaoptions = CK_OBJECTCREATION_NONAMECHECK;
     if (dynamic)
         creaoptions = CK_OBJECTCREATION_DYNAMIC;
 
     // The Creation
-    CKObject *object = context.Context->CreateObject(classid, name, creaoptions);
+    CKObject *object = context.Context->CreateObject(classid, name.CStr(), creaoptions);
 
     // we add it to the level
     if (CKIsChildClassOf(classid, CKCID_SCENE)) // a scene need a particular adding

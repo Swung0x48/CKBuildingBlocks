@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorWriteConfigDecl();
 CKERROR CreateWriteConfigProto(CKBehaviorPrototype **);
@@ -65,8 +66,8 @@ int WriteConfig(const CKBehaviorContext &behcontext)
     beh->ActivateInput(0, FALSE);
     beh->ActivateOutput(0);
 
-    CKSTRING section = (CKSTRING)beh->GetInputParameterReadDataPtr(SECTION);
-    CKSTRING entry = (CKSTRING)beh->GetInputParameterReadDataPtr(ENTRY);
+    auto section = CKReadInput<char>(beh, SECTION);
+    auto entry = CKReadInput<char>(beh, ENTRY);
 
     CKParameterIn *pin = beh->GetInputParameter(DATA);
     CKParameter *p = pin->GetRealSource();
@@ -83,11 +84,11 @@ int WriteConfig(const CKBehaviorContext &behcontext)
     }
     VxConfig cfg;
 
-    cfg.OpenSection(section, VxConfig::WRITE);
+    cfg.OpenSection(section.CStr(), VxConfig::WRITE);
 
-    cfg.WriteStringEntry(entry, buffer);
+    cfg.WriteStringEntry(entry.CStr(), buffer);
 
-    cfg.CloseSection(section);
+    cfg.CloseSection(section.CStr());
 
     return CKBR_OK;
 }

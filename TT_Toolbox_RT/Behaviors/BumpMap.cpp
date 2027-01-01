@@ -9,6 +9,7 @@
 #include "ToolboxGuids.h"
 
 #include <math.h>
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorBumpMapDecl();
 CKERROR CreateBumpMapProto(CKBehaviorPrototype **pproto);
@@ -125,7 +126,7 @@ int BumpMap(const CKBehaviorContext &behcontext)
     }
 
     // Get stored UVs and update based on light direction
-    float *storedUVs = (float *)beh->GetLocalParameterReadDataPtr(0);
+    auto storedUVs = CKReadLocal<float>(beh, 0);
 
     int faceCount = mesh->GetFaceCount();
 

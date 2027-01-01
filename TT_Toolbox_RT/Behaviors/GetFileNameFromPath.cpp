@@ -7,6 +7,7 @@
 //////////////////////////////////////////
 #include "CKAll.h"
 #include "ToolboxGuids.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorGetFileNameFromPathDecl();
 CKERROR CreateGetFileNameFromPathProto(CKBehaviorPrototype **pproto);
@@ -53,15 +54,15 @@ int GetFileNameFromPath(const CKBehaviorContext &behcontext)
 {
     CKBehavior *beh = behcontext.Behavior;
 
-    char *path = (char*)beh->GetInputParameterReadDataPtr(0);
+    auto path = CKReadInput<char>(beh, 0);
     CKBOOL useSlash = FALSE;
     beh->GetLocalParameterValue(0, &useSlash);
     char sep = (useSlash) ? '/' : '\\';
-    char *filename = strrchr(path, sep);
+    char *filename = strrchr(path.CStr(), sep);
     if (filename)
         beh->SetOutputParameterValue(0, filename + 1);
     else
-        beh->SetOutputParameterValue(0, path);
+        beh->SetOutputParameterValue(0, path.CStr());
 
     beh->ActivateOutput(0, TRUE);
     return CKBR_OK;

@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 //__________________________________
 //       CORRESPONDANCE
@@ -127,7 +128,7 @@ int SkinJoin(const CKBehaviorContext &behcontext)
     //--- ensusre join rendering if one of the joined_obj is inside the viewing frustum
     if (ent->IsAllOutsideFrustrum())
     {
-        XObjectArray *obj_array = *((XObjectArray **)beh->GetLocalParameterReadDataPtr(0));
+        XObjectArray *obj_array = *CKReadLocal<XObjectArray *>(beh, 0);
         if (!obj_array)
             return CKBR_ACTIVATENEXTFRAME;
 
@@ -185,7 +186,7 @@ CKERROR SkinJoinCallBackObject(const CKBehaviorContext &behcontext)
         }
 
         //------------- fill joined_obj
-        XObjectArray *obj_array = *((XObjectArray **)beh->GetLocalParameterReadDataPtr(0));
+        XObjectArray *obj_array = *CKReadLocal<XObjectArray *>(beh, 0);
         if (!obj_array)
             return 0;
         obj_array->Clear();
@@ -428,11 +429,11 @@ int prerenderjoin(CKRenderContext *dev, CKRenderObject *rent, void *arg)
     //------------- scan joined_obj and get tmp_info (there transfo.matrix and mesh)
     const VxMatrix &mat_p = ent->GetInverseWorldMatrix();
 
-    XObjectArray *obj_array = *((XObjectArray **)beh->GetLocalParameterReadDataPtr(0));
+    XObjectArray *obj_array = *CKReadLocal<XObjectArray *>(beh, 0);
     if (!obj_array)
         return 0;
 
-    TMP_INFO *tmp_info = (TMP_INFO *)beh->GetLocalParameterWriteDataPtr(3);
+    auto tmp_info = CKWriteLocal<TMP_INFO>(beh, 3);
     CK3dObject *obj;
 
     int c;
@@ -454,7 +455,7 @@ int prerenderjoin(CKRenderContext *dev, CKRenderObject *rent, void *arg)
     }
 
     //------------- get the correspondance array
-    CORRESPONDANCE *corresp = (CORRESPONDANCE *)beh->GetLocalParameterReadDataPtr(1);
+    auto corresp = CKReadLocal<CORRESPONDANCE>(beh, 1);
 
     //------------- position join's vertice
     int count = mesh->GetVertexCount();

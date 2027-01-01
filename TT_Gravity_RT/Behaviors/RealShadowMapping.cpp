@@ -7,6 +7,7 @@
 /////////////////////////////////////////////////////
 #include "CKAll.h"
 #include "RealShadowMappingGeometry.h"
+#include "../../CKLent.h"
 
 #define TERRATOOLS_GUID CKGUID(0x56495254, 0x4f4f4c53)
 
@@ -149,7 +150,7 @@ CKERROR RealShadowMappingCallBack(const CKBehaviorContext &behcontext)
     break;
     case CKM_BEHAVIORDETACH:
     {
-        RealShadowStruct *tss = (RealShadowStruct *)beh->GetLocalParameterWriteDataPtr(0);
+        auto tss = CKWriteLocal<RealShadowStruct>(beh, 0);
         if (!tss)
             return CK_OK;
 
@@ -167,7 +168,7 @@ CKERROR RealShadowMappingCallBack(const CKBehaviorContext &behcontext)
     case CKM_BEHAVIORNEWSCENE:
     case CKM_BEHAVIORDEACTIVATESCRIPT:
     {
-        RealShadowStruct *tss = (RealShadowStruct *)beh->GetLocalParameterWriteDataPtr(0);
+        auto tss = CKWriteLocal<RealShadowStruct>(beh, 0);
         if (!tss)
             return CK_OK;
 

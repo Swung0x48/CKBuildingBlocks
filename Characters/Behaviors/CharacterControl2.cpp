@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKERROR CreateEnhancedCharacterControllerBehaviorProto(CKBehaviorPrototype **pproto);
 int DoEnhancedCharacterController(const CKBehaviorContext &behcontext);
@@ -177,7 +178,7 @@ int DoEnhancedCharacterController(const CKBehaviorContext &behcontext)
     if (animdance)
         animdance->SetCanBeInterrupt(FALSE);
 
-    int *tab = (int *)beh->GetLocalParameterReadDataPtr(0);
+    auto tab = CKReadLocal<int>(beh, 0);
 
     CKBOOL joy1 = FALSE, joy2 = FALSE, joy3 = FALSE, joy4 = FALSE, joy5 = FALSE, joy6 = FALSE, joyleft = FALSE, joyright = FALSE, joyup = FALSE, joydown = FALSE;
 

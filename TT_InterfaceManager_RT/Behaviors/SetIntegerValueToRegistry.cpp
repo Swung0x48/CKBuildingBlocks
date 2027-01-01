@@ -8,6 +8,7 @@
 #include "CKAll.h"
 #include "InterfaceManager.h"
 #include "RegistryUtils.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorSetIntegerValueToRegistryDecl();
 CKERROR CreateSetIntegerValueToRegistryProto(CKBehaviorPrototype **pproto);
@@ -56,8 +57,8 @@ int SetIntegerValueToRegistry(const CKBehaviorContext &behcontext)
 
     int value;
     beh->GetInputParameterValue(0, &value);
-    CKSTRING regKey = (CKSTRING)beh->GetInputParameterReadDataPtr(1);
-    CKSTRING valueName = (CKSTRING)beh->GetInputParameterReadDataPtr(2);
+    auto regKey = CKReadInput<char>(beh, 1);
+    auto valueName = CKReadInput<char>(beh, 2);
 
     InterfaceManager *man = InterfaceManager::GetManager(context);
     if (!man)
@@ -76,18 +77,18 @@ int SetIntegerValueToRegistry(const CKBehaviorContext &behcontext)
     }
 
     char buffer[512];
-    if (strlen(gameInfo->regSubkey) + strlen(regKey) >= sizeof(buffer))
+    if (strlen(gameInfo->regSubkey) + strlen(regKey.CStr()) >= sizeof(buffer))
     {
         context->OutputToConsoleExBeep("TT_SetIntegerValueToRegistry: registry path too long");
         beh->ActivateOutput(1);
         return CKBR_OK;
     }
     strcpy(buffer, gameInfo->regSubkey);
-    strcat(buffer, regKey);
+    strcat(buffer, regKey.CStr());
 
-    if (!TTWriteRegistryInteger(gameInfo->registryRoot, buffer, valueName, value, TTRegistryFile(context)))
+    if (!TTWriteRegistryInteger(gameInfo->registryRoot, buffer, valueName.CStr(), value, TTRegistryFile(context)))
     {
-        context->OutputToConsoleExBeep("TT_SetIntegerValueToRegistry: Failed to set %s %d", valueName, value);
+        context->OutputToConsoleExBeep("TT_SetIntegerValueToRegistry: Failed to set %s %d", valueName.CStr(), value);
         beh->ActivateOutput(1);
         return CKBR_OK;
     }

@@ -9,6 +9,7 @@
 
 #include <cfloat>
 #include <cassert>
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorMarkSystemDecl();
 CKERROR CreateMarkSystemProto(CKBehaviorPrototype **);
@@ -579,7 +580,7 @@ int MarkSystemFun(const CKBehaviorContext &behcontext)
 {
     CKBehavior *beh = behcontext.Behavior;
 
-    MarkSystem *marks = *(MarkSystem **)beh->GetLocalParameterReadDataPtr(0);
+    MarkSystem *marks = *CKReadLocal<MarkSystem *>(beh, 0);
 
     if (beh->IsInputActive(0))
     { // We enter by 'ON'
@@ -694,12 +695,12 @@ CKERROR MarkSystemCallback(const CKBehaviorContext &behcontext)
     }
     case CKM_BEHAVIORRESET:
     {
-        MarkSystem *marks = *(MarkSystem **)beh->GetLocalParameterReadDataPtr(0);
+        MarkSystem *marks = *CKReadLocal<MarkSystem *>(beh, 0);
         marks->Clear();
     }
     case CKM_BEHAVIORSETTINGSEDITED:
     {
-        MarkSystem *marks = *(MarkSystem **)beh->GetLocalParameterReadDataPtr(0);
+        MarkSystem *marks = *CKReadLocal<MarkSystem *>(beh, 0);
 
         int n = 200;
         beh->GetLocalParameterValue(1, &n);
@@ -733,7 +734,7 @@ CKERROR MarkSystemCallback(const CKBehaviorContext &behcontext)
     break;
     case CKM_BEHAVIORDELETE:
     {
-        MarkSystem *marks = *(MarkSystem **)beh->GetLocalParameterReadDataPtr(0);
+        MarkSystem *marks = *CKReadLocal<MarkSystem *>(beh, 0);
         delete marks;
     }
     break;
@@ -752,7 +753,7 @@ void MarkSystem::RenderMarkSystem(CKRenderContext *dev, void *arg)
     if (!beh)
         return;
 
-    MarkSystem *marks = *(MarkSystem **)beh->GetLocalParameterReadDataPtr(0);
+    MarkSystem *marks = *CKReadLocal<MarkSystem *>(beh, 0);
     if (!marks)
         return;
 

@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKERROR CreateMeshSinusBehaviorProto(CKBehaviorPrototype **);
 int DoSinus(const CKBehaviorContext &behcontext);
@@ -85,7 +86,7 @@ CKERROR DaMeshSinusCB(const CKBehaviorContext &behcontext)
             CKDWORD vStride = 0;
             CKBYTE *varray = (CKBYTE *)mesh->GetModifierVertices(&vStride);
 
-            VxVector *savePos = (VxVector *)beh->GetLocalParameterWriteDataPtr(1);
+            auto savePos = CKWriteLocal<VxVector>(beh, 1);
             if (!savePos)
                 return 0;
 
@@ -162,7 +163,7 @@ int DoSinus(const CKBehaviorContext &behcontext)
         if (beh->GetVersion() < 0x00020000)
         { // Old Version with vertices stuffed inside
             // we get the saved position
-            VxVector *savePos = (VxVector *)beh->GetLocalParameterWriteDataPtr(1);
+            auto savePos = CKWriteLocal<VxVector>(beh, 1);
 
             CKBYTE *temparray = vxv;
             for (int i = 0; i < vcount; i++, temparray += vStride)

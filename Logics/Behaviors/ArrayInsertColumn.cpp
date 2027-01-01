@@ -7,6 +7,7 @@
 /////////////////////////////////////////////////////
 #include "CKAll.h"
 #include "ArrayGeneralFunctions.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorArrayInsertColumnDecl();
 CKERROR CreateArrayInsertColumnProto(CKBehaviorPrototype **);
@@ -85,7 +86,7 @@ int ArrayInsertColumn(const CKBehaviorContext &behcontext)
     int c = -1;
     beh->GetInputParameterValue(0, &c);
 
-    CKSTRING columnname = (CKSTRING)beh->GetInputParameterReadDataPtr(1);
+    auto columnname = CKReadInput<char>(beh, 1);
 
     CK_ARRAYTYPE type = CKARRAYTYPE_INT;
     beh->GetInputParameterValue(2, &type);
@@ -107,7 +108,7 @@ int ArrayInsertColumn(const CKBehaviorContext &behcontext)
     }
 
     // the Column Insertion
-    array->InsertColumn(c, type, columnname, guid);
+    array->InsertColumn(c, type, columnname.CStr(), guid);
 
     return CKBR_OK;
 }

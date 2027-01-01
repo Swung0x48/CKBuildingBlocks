@@ -7,6 +7,7 @@
 /////////////////////////////////////////////////////
 #include "CKAll.h"
 #include "ArrayGeneralFunctions.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorArrayWriteDecl();
 CKERROR CreateArrayWriteProto(CKBehaviorPrototype **);
@@ -83,12 +84,12 @@ int ArrayWrite(const CKBehaviorContext &behcontext)
         return CKBR_OWNERERROR;
 
     // We find the filename
-    CKSTRING string = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
-    XString filename(string);
+    auto string = CKReadInput<char>(beh, 0);
+    XString filename(string.CStr());
     if (!behcontext.Context->GetPathManager()->PathIsAbsolute(filename))
     { // if the path is not absolute, we complete it with the cmo path
         CKPathSplitter ps(behcontext.Context->GetLastCmoLoaded());
-        CKPathMaker pm(ps.GetDrive(), ps.GetDir(), string, NULL);
+        CKPathMaker pm(ps.GetDrive(), ps.GetDir(), string.CStr(), NULL);
         filename = pm.GetFileName();
     }
 
@@ -102,7 +103,7 @@ int ArrayWrite(const CKBehaviorContext &behcontext)
     beh->GetInputParameterValue(3, &append);
 
     // the Writeing itself
-    if (array->WriteElements(string, column, number, append))
+    if (array->WriteElements(string.CStr(), column, number, append))
     { // everything was fine
         // Set IO states
         beh->ActivateInput(0, FALSE);

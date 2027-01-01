@@ -9,6 +9,7 @@
 #include "InterfaceManager.h"
 
 #include <stdio.h>
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorWriteArrayDecl();
 CKERROR CreateWriteArrayProto(CKBehaviorPrototype **pproto);
@@ -66,7 +67,7 @@ int WriteArray(const CKBehaviorContext &behcontext)
     }
 
     CKDataArray *array = (CKDataArray *)beh->GetInputParameterObject(0);
-    CKSTRING cmo = (CKSTRING)beh->GetInputParameterReadDataPtr(1);
+    auto cmo = CKReadInput<char>(beh, 1);
     if (!array || !cmo)
     {
         context->OutputToConsoleExBeep("WriteArray: invalid array or cmo");
@@ -75,7 +76,7 @@ int WriteArray(const CKBehaviorContext &behcontext)
     }
 
     CNemoArrayList *nemoArraylist = man->GetNemoArrayList();
-    CNemoArray *nemoArray = nemoArraylist->Search(cmo, array);
+    CNemoArray *nemoArray = nemoArraylist->Search(cmo.CStr(), array);
     if (nemoArray)
     {
         nemoArray->Write(array);
@@ -85,7 +86,7 @@ int WriteArray(const CKBehaviorContext &behcontext)
         if (bShowMessage)
         {
             char *msg = new char[256];
-            snprintf(msg, 256, " '%s'  from file '%s' written to manager", array->GetName(), cmo);
+            snprintf(msg, 256, " '%s'  from file '%s' written to manager", array->GetName(), cmo.CStr());
             context->OutputToConsole(msg, FALSE);
             delete[] msg;
         }

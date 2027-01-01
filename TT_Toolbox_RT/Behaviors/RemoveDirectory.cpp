@@ -8,6 +8,7 @@
 #include "CKAll.h"
 #include "ToolboxGuids.h"
 #include "VxWindowFunctions.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorRemoveDirectoryDecl();
 CKERROR CreateRemoveDirectoryProto(CKBehaviorPrototype **pproto);
@@ -51,8 +52,8 @@ int RemoveDirectory(const CKBehaviorContext &behcontext)
 {
     CKBehavior *beh = behcontext.Behavior;
 
-    CKSTRING dir = (CKSTRING)beh->GetInputParameterReadDataPtr(0);
-    if (VxRemoveDirectory(dir))
+    auto dir = CKReadInput<char>(beh, 0);
+    if (VxRemoveDirectory(dir.CStr()))
     {
         beh->ActivateOutput(0, TRUE);
     }

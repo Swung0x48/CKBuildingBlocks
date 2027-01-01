@@ -6,6 +6,7 @@
 /////////////////////////////////////////////////////
 /////////////////////////////////////////////////////
 #include "CKAll.h"
+#include "../../CKLent.h"
 
 CKObjectDeclaration *FillBehaviorCharacterPreventFromCollisionDecl();
 CKERROR CreateCharacterPreventFromCollisionProto(CKBehaviorPrototype **);
@@ -109,7 +110,7 @@ int CharacterPreventFromCollision(const CKBehaviorContext &behcontext)
             return FALSE;
         if (pout->GetGUID() == CKPGUID_OBSTACLE)
         {
-            CK_ID *paramids = (CK_ID *)pout->GetReadDataPtr();
+            auto paramids = CKRead<CK_ID>(pout);
             CKParameterOut *hierapout = (CKParameterOut *)ctx->GetObject(paramids[1]);
             CKBOOL hiera = TRUE;
             hierapout->SetValue(&hiera);

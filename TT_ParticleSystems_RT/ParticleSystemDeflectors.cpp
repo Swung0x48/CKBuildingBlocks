@@ -2,6 +2,7 @@
 
 #include "ParticleManager.h"
 #include "ParticleEmitter.h"
+#include "../CKLent.h"
 
 Particle *KillParticle(Particle *iParticle, ParticleEmitter *ioEmitter)
 {
@@ -47,7 +48,7 @@ void ParticleManager::ManageInfinitePlaneDeflectors(ParticleEmitter *em, float d
         pout = ent->GetAttributeParameter(m_DInfinitePlaneAttribute);
         if (!pout)
             continue;
-        CK_ID *paramids = (CK_ID *)pout->GetReadDataPtr();
+        auto paramids = CKRead<CK_ID>(pout);
         pout = (CKParameterOut *)m_Context->GetObject(paramids[0]);
         pout->GetValue(&response);
         pout = (CKParameterOut *)m_Context->GetObject(paramids[1]);
@@ -143,7 +144,7 @@ void ParticleManager::ManagePlaneDeflectors(ParticleEmitter *em, float deltat)
         pout = ent->GetAttributeParameter(m_DPlaneAttribute);
         if (!pout)
             continue;
-        CK_ID *paramids = (CK_ID *)pout->GetReadDataPtr();
+        auto paramids = CKRead<CK_ID>(pout);
         pout = (CKParameterOut *)m_Context->GetObject(paramids[0]);
         if (pout)
             pout->GetValue(&response);
@@ -244,7 +245,7 @@ void ParticleManager::ManageCylinderDeflectors(ParticleEmitter *em, float deltat
         pout = ent->GetAttributeParameter(m_DCylinderAttribute);
         if (!pout)
             continue;
-        CK_ID *paramids = (CK_ID *)pout->GetReadDataPtr();
+        auto paramids = CKRead<CK_ID>(pout);
         pout = (CKParameterOut *)m_Context->GetObject(paramids[0]);
         pout->GetValue(&response);
         pout = (CKParameterOut *)m_Context->GetObject(paramids[1]);
@@ -337,7 +338,7 @@ void ParticleManager::ManageSphereDeflectors(ParticleEmitter *em, float deltat)
         pout = ent->GetAttributeParameter(m_DSphereAttribute);
         if (!pout)
             continue;
-        CK_ID *paramids = (CK_ID *)pout->GetReadDataPtr();
+        auto paramids = CKRead<CK_ID>(pout);
         pout = (CKParameterOut *)m_Context->GetObject(paramids[0]);
         pout->GetValue(&response);
         pout = (CKParameterOut *)m_Context->GetObject(paramids[1]);
@@ -433,7 +434,7 @@ void ParticleManager::ManageBoxDeflectors(ParticleEmitter *em, float deltat)
         pout = ent->GetAttributeParameter(m_DBoxAttribute);
         if (!pout)
             continue;
-        CK_ID *paramids = (CK_ID *)pout->GetReadDataPtr();
+        auto paramids = CKRead<CK_ID>(pout);
         pout = (CKParameterOut *)m_Context->GetObject(paramids[0]);
         pout->GetValue(&response);
         pout = (CKParameterOut *)m_Context->GetObject(paramids[1]);
@@ -543,7 +544,7 @@ void ParticleManager::ManageObjectDeflectors(ParticleEmitter *em, float deltat)
         if (!pout)
             continue;
 
-        CK_ID *paramids = (CK_ID *)pout->GetReadDataPtr();
+        auto paramids = CKRead<CK_ID>(pout);
         pout = (CKParameterOut *)m_Context->GetObject(paramids[0]);
         pout->GetValue(&response);
         pout = (CKParameterOut *)m_Context->GetObject(paramids[1]);

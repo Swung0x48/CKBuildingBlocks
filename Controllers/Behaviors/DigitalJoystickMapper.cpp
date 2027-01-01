@@ -8,6 +8,7 @@
 #include "CKAll.h"
 
 #include "ControllersParams.h"
+#include "../../CKLent.h"
 
 #define JOYUP    1008
 #define JOYDOWN  1009
@@ -117,7 +118,7 @@ int DigitalJoystickMapper(const CKBehaviorContext &behcontext)
         return CKBR_GENERICERROR;
     }
 
-    mappedJoy *joyBinded = (mappedJoy *)beh->GetLocalParameterWriteDataPtr(0);
+    auto joyBinded = CKWriteLocal<mappedJoy>(beh, 0);
     int joyBindedNumber = 0;
     beh->GetLocalParameterValue(1, &joyBindedNumber);
 
@@ -181,7 +182,7 @@ CKERROR DigitalJoystickMapperCB(const CKBehaviorContext &behcontext)
 
     case CKM_BEHAVIORLOAD:
     {
-        mappedJoy *joyBinded = (mappedJoy *)beh->GetLocalParameterWriteDataPtr(0);
+        auto joyBinded = CKWriteLocal<mappedJoy>(beh, 0);
         int joyBindedNumber;
         beh->GetLocalParameterValue(1, &joyBindedNumber);
         for (int i = 0; i < joyBindedNumber; i++)
