@@ -61,6 +61,8 @@ public:
     CKLent() = default;  // no address
     CKLent(const CKLent &) = delete;
     CKLent &operator=(const CKLent &) = delete;
+    static void *operator new(std::size_t) = delete;
+    static void *operator new[](std::size_t) = delete;
 
     // The same where there is an address; where there is none, `none`.
     CKLent Or(T *none) && { return Other(at_ ? at_ : none); }
