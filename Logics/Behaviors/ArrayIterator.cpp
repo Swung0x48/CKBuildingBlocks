@@ -170,7 +170,7 @@ int ArrayIterator(const CKBehaviorContext &behcontext)
     }
 
     // we get the index'th line
-    CKDataRow *it = array->GetRow(index);
+    const CKDataRow *it = array->GetRow(index);
 
     // we write the array data in the output param
     WriteOutputParameters(array, it, beh, 1);

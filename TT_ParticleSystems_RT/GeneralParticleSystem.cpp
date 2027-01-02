@@ -20,7 +20,10 @@ static ParticleEmitter *GetParticleEmitter(CKBehavior *beh)
     if (!param || param->GetDataSize() < static_cast<int>(sizeof(ParticleEmitter *)))
         return NULL;
     auto pe = CKRead<ParticleEmitter *>(param, FALSE);  // by hand
-    return pe ? *pe : NULL;
+    ParticleEmitter *em = pe ? *pe : NULL;
+    if (em && em->m_Changes)
+        ++*em->m_Changes;
+    return em;
 }
 
 static void SetParticleEmitter(CKBehavior *beh, ParticleEmitter *em)

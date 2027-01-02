@@ -26,22 +26,22 @@ CNemoElement::CNemoElement()
     m_Type = CKARRAYTYPE_INT;
 }
 
-CNemoElement::CNemoElement(void *value, CK_ARRAYTYPE type)
+CNemoElement::CNemoElement(const void *value, CK_ARRAYTYPE type)
 {
     switch (type)
     {
     case CKARRAYTYPE_FLOAT:
-        m_Value.fval = *(float *)value;
+        m_Value.fval = *(const float *)value;
         break;
 
     case CKARRAYTYPE_STRING:
         if (value)
         {
-            m_Value.str = new char[strlen((char *)value) + 1];
+            m_Value.str = new char[strlen((const char *)value) + 1];
             if (!m_Value.str)
                 m_Value.str = NULL;
             else
-                strcpy(m_Value.str, (char *)value);
+                strcpy(m_Value.str, (const char *)value);
         }
         else
         {
@@ -55,12 +55,12 @@ CNemoElement::CNemoElement(void *value, CK_ARRAYTYPE type)
 
     case CKARRAYTYPE_OBJECT:
     case CKARRAYTYPE_PARAMETER:
-        m_Value.id = *(CK_ID *)value;
+        m_Value.id = *(const CK_ID *)value;
         break;
 
     case CKARRAYTYPE_INT:
     default:
-        m_Value.ival = *(int *)value;
+        m_Value.ival = *(const int *)value;
         break;
     }
 
@@ -245,7 +245,7 @@ CK_ARRAYTYPE CNemoElement::GetType() const
     return m_Type;
 }
 
-bool CNemoElement::SetValue(void *value, CK_ARRAYTYPE type, bool force)
+bool CNemoElement::SetValue(const void *value, CK_ARRAYTYPE type, bool force)
 {
     if (!force && type != m_Type)
         return false;
@@ -258,13 +258,13 @@ bool CNemoElement::SetValue(void *value, CK_ARRAYTYPE type, bool force)
     case CKARRAYTYPE_INT:
         if (!value)
             return false;
-        m_Value.ival = *(int *)value;
+        m_Value.ival = *(const int *)value;
         break;
 
     case CKARRAYTYPE_FLOAT:
         if (!value)
             return false;
-        m_Value.fval = *(float *)value;
+        m_Value.fval = *(const float *)value;
         break;
 
     case CKARRAYTYPE_STRING:
@@ -272,10 +272,10 @@ bool CNemoElement::SetValue(void *value, CK_ARRAYTYPE type, bool force)
         if (!value)
             return false;
 
-        char *str = new char[strlen((char *)value) + 1];
+        char *str = new char[strlen((const char *)value) + 1];
         if (!str)
             return false;
-        strcpy(str, (char *)value);
+        strcpy(str, (const char *)value);
 
         Free();
         m_Value.str = str;
@@ -287,7 +287,7 @@ bool CNemoElement::SetValue(void *value, CK_ARRAYTYPE type, bool force)
     case CKARRAYTYPE_PARAMETER:
         if (!value)
             return false;
-        m_Value.id = *(CK_ID *)value;
+        m_Value.id = *(const CK_ID *)value;
         break;
 
     default:
@@ -340,7 +340,7 @@ CNemoArray::CNemoArray(const char *cmoName, CKDataArray *array) : m_Flag(true), 
         for (int c = 0; c < columns; ++c)
         {
             CK_ARRAYTYPE type = array->GetColumnType(c);
-            void *value = NULL;
+            const void *value = NULL;
             if (type == CKARRAYTYPE_STRING)
             {
                 array->GetElementStringValue(0, c, str, sizeof(str));

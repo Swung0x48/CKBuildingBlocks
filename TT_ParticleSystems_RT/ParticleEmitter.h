@@ -147,6 +147,9 @@ public:
     static thread_local CKWORD *m_GlobalIndices;
     static thread_local int m_GlobalIndicesCount;
 
+    // ParticleManager::m_Changes of its manager: whoever gets hold of an emitter to work on it counts there
+    CKQWORD *m_Changes = NULL;
+
     CKBOOL m_Flag0x10C;
     CKBOOL m_IsTimePointEmitter;
     CKBOOL m_IsWaveEmitter;

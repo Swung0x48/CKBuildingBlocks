@@ -101,13 +101,8 @@ int ArraySetLine(const CKBehaviorContext &behcontext)
     }
 
     // the insertion itself
-    CKDataRow *it = array->GetRow(line);
-
-    if (it)
-    {
-        // we put the input parameters value in the array
-        ReadInputParameters(array, it, beh, 1);
-    }
+    // we put the input parameters value in the array
+    ReadInputParameters(array, line, beh, 1);
 
     // SetLine IO states
     beh->ActivateInput(0, FALSE);

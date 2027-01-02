@@ -31,11 +31,11 @@ CKERROR ArrayLineOutputCallBack(const CKBehaviorContext &behcontext)
     return CKBR_OK;
 }
 
-void WriteOutputParameters(CKDataArray *array, CKDataRow *dr, CKBehavior *beh, int firstoutputindex)
+void WriteOutputParameters(CKDataArray *array, const CKDataRow *dr, CKBehavior *beh, int firstoutputindex)
 {
     if (!dr)
         return;
-    CKUINTPTR *it = dr->Begin();
+    const CKUINTPTR *it = dr->Begin();
     if (!it)
         return;
 
@@ -107,24 +107,23 @@ void WriteOutputParameters(CKDataArray *array, CKDataRow *dr, CKBehavior *beh, i
     }
 }
 
-void ReadInputParameters(CKDataArray *array, CKDataRow *dr, CKBehavior *beh, int firstinputindex)
+void ReadInputParameters(CKDataArray *array, int row, CKBehavior *beh, int firstinputindex)
 {
-    if (!dr)
+    if (!array->GetRow(row))
         return;
-    CKUINTPTR *it = dr->Begin();
-    if (!it)
-        return;
-    int i;
+    // Virtools writes into the row itself, so a sorted array goes on counting as sorted.
+    const CKBOOL order = array->m_Order;
+    int column;
     CKParameterIn *pin;
-    for (i = 0; i < array->GetColumnCount(); ++i, ++it)
+    for (column = 0; column < array->GetColumnCount(); ++column)
     {
-        pin = beh->GetInputParameter(i + firstinputindex);
+        pin = beh->GetInputParameter(column + firstinputindex);
         if (!pin)
             continue;
         if (!(pin->GetRealSource()))
             continue;
 
-        switch (array->GetColumnType(i))
+        switch (array->GetColumnType(column))
         {
         case CKARRAYTYPE_INT:
         {
@@ -132,7 +131,7 @@ void ReadInputParameters(CKDataArray *array, CKDataRow *dr, CKBehavior *beh, int
             {
                 int i = 0;
                 pin->GetValue(&i);
-                (*it) = i;
+                array->SetElementValue(row, column, &i);
             }
         }
         break;
@@ -142,7 +141,7 @@ void ReadInputParameters(CKDataArray *array, CKDataRow *dr, CKBehavior *beh, int
             {
                 float f = 0.0f;
                 pin->GetValue(&f);
-                (*it) = *(CKDWORD *)&f;
+                array->SetElementValue(row, column, &f);
             }
         }
         break;
@@ -151,15 +150,7 @@ void ReadInputParameters(CKDataArray *array, CKDataRow *dr, CKBehavior *beh, int
             if (pin->GetGUID() == CKPGUID_STRING)
             {
                 auto s = CKRead<char>(pin);
-                char *as = (char *)(*it);
-                VxDelete(as);
-                if (s)
-                {
-                    char *ns = CKStrdup(s.CStr());
-                    (*it) = (CKUINTPTR)ns;
-                }
-                else
-                    *it = 0;
+                array->SetElementValue(row, column, s ? const_cast<char *>(s.CStr()) : NULL);
             }
         }
         break;
@@ -169,16 +160,16 @@ void ReadInputParameters(CKDataArray *array, CKDataRow *dr, CKBehavior *beh, int
             {
                 CK_ID id = 0;
                 pin->GetValue(&id);
-                (*it) = id;
+                array->SetElementValue(row, column, &id);
             }
         }
         break;
         case CKARRAYTYPE_PARAMETER:
         {
-            if (pin->GetGUID() == array->GetColumnParameterGuid(i))
+            if (pin->GetGUID() == array->GetColumnParameterGuid(column))
             {
                 // we get the array parameter
-                CKParameterOut *pout = (CKParameterOut *)(*it);
+                CKParameterOut *pout = (CKParameterOut *)*array->GetElement(row, column);
                 // we copy the value of the input parameter in the array
                 pout->CopyValue(pin->GetRealSource());
             }
@@ -186,6 +177,7 @@ void ReadInputParameters(CKDataArray *array, CKDataRow *dr, CKBehavior *beh, int
         break;
         }
     }
+    array->m_Order = order;
 }
 
 void CreateInputParameter(CKDataArray *array, CKBehavior *beh, int c, int pos, const char *pname)

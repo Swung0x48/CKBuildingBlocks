@@ -9,7 +9,7 @@
 
 CKERROR ArrayLineOutputCallBack(const CKBehaviorContext &behcontext);
 
-void ReadInputParameters(CKDataArray *array, CKDataRow *it, CKBehavior *beh, int firstinputindex);
+void ReadInputParameters(CKDataArray *array, int row, CKBehavior *beh, int firstinputindex);
 
 // The value to look for, as CKDataArray takes it. It wants the address of a text or a parameter's value: of a copy, since
 // the parameter's own is lent for a moment only.
@@ -31,7 +31,7 @@ struct ArrayKey
 
 int GetInputValue(CKDataArray *array, CKBehavior *beh, int column, int pindex, ArrayKey &key);
 
-void WriteOutputParameters(CKDataArray *array, CKDataRow *it, CKBehavior *beh, int firstoutputindex);
+void WriteOutputParameters(CKDataArray *array, const CKDataRow *it, CKBehavior *beh, int firstoutputindex);
 
 void CreateInputParameter(CKDataArray *array, CKBehavior *beh, int c, int pos, const char *pname = NULL);
 void CreateOutputParameter(CKDataArray *array, CKBehavior *beh, int c, int pos, const char *pname = NULL);

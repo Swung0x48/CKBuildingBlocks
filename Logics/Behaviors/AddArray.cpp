@@ -86,7 +86,7 @@ int AddArray(const CKBehaviorContext &behcontext)
         {
             ArrayKey key;  // by hand
             int size = GetInputValue(array, beh, column, column, key);
-            CKDataRow *fit = array->FindRow(column, CKEQUAL, key, size);
+            const CKDataRow *fit = array->FindRow(column, CKEQUAL, key, size);
             if (fit)
             {
                 // Set IO states
@@ -99,10 +99,10 @@ int AddArray(const CKBehaviorContext &behcontext)
     }
 
     // the insertion itself
-    CKDataRow *it = array->InsertRow();
+    array->InsertRow();
 
     // we put the input parameters value in the array
-    ReadInputParameters(array, it, beh, 0);
+    ReadInputParameters(array, array->GetRowCount() - 1, beh, 0);
 
     // Set IO states
     beh->ActivateInput(0, FALSE);

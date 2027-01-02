@@ -83,7 +83,7 @@ int ArrayGetElement(const CKBehaviorContext &behcontext)
     beh->GetInputParameterValue(1, &column);
 
     // the search itself
-    CKUINTPTR *e = array->GetElement(line, column);
+    const CKUINTPTR *e = array->GetElement(line, column);
     if (!e)
     {
         // Set IO states

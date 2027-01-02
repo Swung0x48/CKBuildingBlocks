@@ -79,7 +79,7 @@ int ArrayGetLowest(const CKBehaviorContext &behcontext)
     int row = -1;
     array->GetLowest(column, row);
 
-    CKDataRow *it = array->GetRow(row);
+    const CKDataRow *it = array->GetRow(row);
 
     // we write the row number
     beh->SetOutputParameterValue(0, &row);

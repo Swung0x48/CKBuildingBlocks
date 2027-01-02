@@ -7,7 +7,9 @@ class DatabaseState final : public DatabaseManager, public ckbb::Support {
 public:
     explicit DatabaseState(CKContext* ck) : DatabaseManager(ck) {}
 
+    CKQWORD GetStateVersion() const override { return m_Changes; }
     CKSTRING Transfer(ckbb::Archive io) override {
+        if (io.loading) ++m_Changes;
         // The manager owns names and settings. CK owns the rows themselves.
         int n = m_ArrayNames.Size();
         if (!io.Read(n) || n < 0) return "database array count";

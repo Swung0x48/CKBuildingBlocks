@@ -91,10 +91,8 @@ int ArraySet(const CKBehaviorContext &behcontext)
         return CKBR_OK;
     }
 
-    CKDataRow *it = array->GetRow(index);
-
     // we put the input parameters value in the array
-    ReadInputParameters(array, it, beh, 0);
+    ReadInputParameters(array, index, beh, 0);
 
     // Set IO states
     beh->ActivateInput(0, FALSE);

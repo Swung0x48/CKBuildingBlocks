@@ -166,6 +166,9 @@ public:
 
     int m_TotalParticleCount;
 
+    // For snapshots: another number whenever an emitter or one of the two above may have changed
+    CKQWORD m_Changes = 1;
+
     CKBOOL m_Unseen = FALSE; // SetUnseen
     CKBOOL m_DrawsOnly = FALSE;
     CKBOOL m_KeepSpriteBounds = FALSE;

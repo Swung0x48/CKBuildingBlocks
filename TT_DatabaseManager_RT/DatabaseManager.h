@@ -21,6 +21,7 @@ public:
         Clear();
         m_Filename = NULL;
         m_Crypted = TRUE;
+        ++m_Changes;
         return CK_OK;
     }
     CKERROR PreClearAll() { return CK_OK; }
@@ -58,6 +59,7 @@ protected:
     XArray<CKSTRING> m_ArrayNames;
     char *m_Filename;   // owned copy, freed in Clear()
     CKBOOL m_Crypted;
+    CKQWORD m_Changes = 1; // another number after every write of these three
 };
 
 #endif // BUILDINGBLOCKS_DATABASEMANAGER_H
