@@ -31,7 +31,7 @@ CKERROR ArrayLineOutputCallBack(const CKBehaviorContext &behcontext)
     return CKBR_OK;
 }
 
-void WriteOutputParameters(CKDataArray *array, const CKDataRow *dr, CKBehavior *beh, int firstoutputindex)
+void WriteOutputParameters(CKDataArray *array, CKDataRow *dr, CKBehavior *beh, int firstoutputindex)
 {
     if (!dr)
         return;

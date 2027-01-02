@@ -91,7 +91,7 @@ int ArrayGetNearest(const CKBehaviorContext &behcontext)
     int row = -1;
     array->GetNearest(column, &key.value, row);
 
-    const CKDataRow *it = array->GetRow(row);
+    CKDataRow *it = array->GetRow(row);
 
     // we write the row number
     beh->SetOutputParameterValue(0, &row);

@@ -86,7 +86,7 @@ int AddArray(const CKBehaviorContext &behcontext)
         {
             ArrayKey key;  // by hand
             int size = GetInputValue(array, beh, column, column, key);
-            const CKDataRow *fit = array->FindRow(column, CKEQUAL, key, size);
+            CKDataRow *fit = array->FindRow(column, CKEQUAL, key, size);
             if (fit)
             {
                 // Set IO states

@@ -85,7 +85,7 @@ int GetArray(const CKBehaviorContext &behcontext)
     int size = GetInputValue(array, beh, column, 0, key);
 
     // the getting itself
-    const CKDataRow *it = array->FindRow(column, CKEQUAL, key, size);
+    CKDataRow *it = array->FindRow(column, CKEQUAL, key, size);
 
     if (!it)
     {

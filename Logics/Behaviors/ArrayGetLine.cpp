@@ -79,7 +79,7 @@ int ArrayGetLine(const CKBehaviorContext &behcontext)
     beh->GetInputParameterValue(0, &line);
 
     // the search itself
-    const CKDataRow *it = array->GetRow(line);
+    CKDataRow *it = array->GetRow(line);
 
     if (!it)
     {

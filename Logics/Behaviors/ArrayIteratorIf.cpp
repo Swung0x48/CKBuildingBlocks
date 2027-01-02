@@ -125,7 +125,7 @@ int ArrayIteratorIf(const CKBehaviorContext &behcontext)
     }
 
     // we get the index'th line
-    const CKDataRow *it = array->GetRow(i);
+    CKDataRow *it = array->GetRow(i);
     // we increment index to the element next to the one found
     index = i;
 

@@ -31,7 +31,7 @@ struct ArrayKey
 
 int GetInputValue(CKDataArray *array, CKBehavior *beh, int column, int pindex, ArrayKey &key);
 
-void WriteOutputParameters(CKDataArray *array, const CKDataRow *it, CKBehavior *beh, int firstoutputindex);
+void WriteOutputParameters(CKDataArray *array, CKDataRow *it, CKBehavior *beh, int firstoutputindex);
 
 void CreateInputParameter(CKDataArray *array, CKBehavior *beh, int c, int pos, const char *pname = NULL);
 void CreateOutputParameter(CKDataArray *array, CKBehavior *beh, int c, int pos, const char *pname = NULL);
