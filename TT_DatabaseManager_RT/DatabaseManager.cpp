@@ -137,6 +137,7 @@ int DatabaseManager::Register(CKSTRING arrayName)
     char *str = new char[(int)strlen(arrayName) + 1];
     strncpy(str, arrayName, nameSize);
     m_ArrayNames.PushBack(str);
+    ++m_Changes;
     return 1;
 }
 
@@ -148,6 +149,7 @@ int DatabaseManager::Clear()
             delete[] * it++;
 
     m_ArrayNames.Clear();
+    ++m_Changes;
 
     delete[] m_Filename;
     m_Filename = nullptr;
@@ -661,5 +663,6 @@ bool DatabaseManager::SetProperty(CKSTRING filename, CKBOOL crypted)
     strncpy(m_Filename, filename, len);
 
     m_Crypted = crypted;
+    ++m_Changes;
     return true;
 }

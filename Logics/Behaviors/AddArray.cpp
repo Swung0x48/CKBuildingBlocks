@@ -99,10 +99,10 @@ int AddArray(const CKBehaviorContext &behcontext)
     }
 
     // the insertion itself
-    CKDataRow *it = array->InsertRow();
+    array->InsertRow();
 
     // we put the input parameters value in the array
-    ReadInputParameters(array, it, beh, 0);
+    ReadInputParameters(array, array->GetRowCount() - 1, beh, 0);
 
     // Set IO states
     beh->ActivateInput(0, FALSE);

@@ -25,6 +25,7 @@ void ParticleManager::ShowInteractors(CKBOOL on)
     if (on != m_ShowInteractors)
         m_NewBehaviors = CKNewObjects(CKCID_BEHAVIOR);
     m_ShowInteractors = on;
+    ++m_Changes;
 
     m_NewBehaviors.Each(m_Context, [this](CKObject *object)
     {
@@ -235,6 +236,7 @@ void ParticleManager::InitMeshes()
 CKERROR ParticleManager::OnCKInit()
 {
     m_TotalParticleCount = 0;
+    ++m_Changes;
 
     // We create the attributes
     InitAttributes();
@@ -321,8 +323,12 @@ ParticleEmitter *ParticleManager::CreateNewEmitter(CKGUID guid, CK_ID entity)
         em = new WaveEmitter(m_Context, entity, "WaveEmitter");
     }
 
+    ++m_Changes;
     if (em)
+    {
+        em->m_Changes = &m_Changes;
         ++m_TotalParticleCount;
+    }
     return em;
 }
 
@@ -331,6 +337,7 @@ void ParticleManager::DeleteEmitter(ParticleEmitter *iEmitter)
     if (!iEmitter)
         return;
 
+    ++m_Changes;
     delete iEmitter;
     if (m_TotalParticleCount > 0)
         --m_TotalParticleCount;

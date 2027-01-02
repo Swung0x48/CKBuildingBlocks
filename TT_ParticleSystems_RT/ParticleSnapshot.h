@@ -121,7 +121,9 @@ public:
         auto* b = ckbb::Owner(p);
         return b && b->GetLocalParameter(0) == p && emitter_of(b);
     }
+    CKQWORD GetStateVersion() const override { return m_Changes; }
     CKSTRING Transfer(ckbb::Archive io) override {
+        if (io.loading) ++m_Changes;
         io.Field(m_ShowInteractors, m_TotalParticleCount);
         return ckbb::Blocks(m_Context, io, m_Systems, is_system,
             [](CKBehavior* b) { return emitter_of(b) != nullptr; },

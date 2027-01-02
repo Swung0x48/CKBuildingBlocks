@@ -8,7 +8,7 @@ class CNemoElement
 {
 public:
     CNemoElement();
-    CNemoElement(void *value, CK_ARRAYTYPE type);
+    CNemoElement(const void *value, CK_ARRAYTYPE type);
     CNemoElement(const CNemoElement &rhs);
     CNemoElement &operator=(const CNemoElement &rhs);
 
@@ -23,7 +23,7 @@ public:
     char *GetString() const;
     CK_ARRAYTYPE GetType() const;
 
-    bool SetValue(void *value, CK_ARRAYTYPE type, bool force = true);
+    bool SetValue(const void *value, CK_ARRAYTYPE type, bool force = true);
     bool SetString(const char *str);
 
 private:
